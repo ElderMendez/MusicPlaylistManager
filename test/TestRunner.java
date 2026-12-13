@@ -33,6 +33,10 @@ public class TestRunner {
         testPlayer();
         testStorage();
 
+        int[] sp = spotify.SpotifyTests.run();  // uses a fake local Spotify server, no internet needed
+        passed += sp[0];
+        failed += sp[1];
+
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -230,7 +234,7 @@ public class TestRunner {
         Path dir = Files.createTempDirectory("mpm-test");
         MusicLibrary lib = new MusicLibrary();
         Song a = lib.addSong("Hello, \"World\"", "Comma, Artist", "Alb", "Pop", 201);
-        Song b = lib.addSong("Plain", "Someone", "", "", 59);
+        Song b = lib.addSong("Plain", "Someone", "", "", 59, "spotify:track:abc123");
         Playlist p = lib.createPlaylist("My, List");
         p.add(b);
         p.add(a);
@@ -247,6 +251,9 @@ public class TestRunner {
         Playlist lp = loaded.getPlaylist("my, list");
         check(lp != null && lp.size() == 2 && lp.get(0).getId() == b.getId(), "Storage keeps playlist order");
         check(loaded.getPlaylist("Empty One") != null, "Storage keeps empty playlists");
+        check("spotify:track:abc123".equals(loaded.getSong(b.getId()).getSpotifyUri())
+                && loaded.getSong(a.getId()).getSpotifyUri() == null
+                && loaded.getSongBySpotifyUri("spotify:track:abc123") != null, "Storage keeps Spotify links");
         check(loaded.addSong("Next", "X", "", "", 10).getId() == 3, "Ids continue after load");
 
         // Bad lines are skipped with a warning instead of crashing
