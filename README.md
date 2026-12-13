@@ -1,12 +1,15 @@
 # Music Playlist Manager
 
-A console music library and playlist manager written in Java for the CSC 223 GenAI Project.
+A music library and playlist manager written in Java for the CSC 223 GenAI Project.
 It has a song library, playlists, and a player with Next, Previous, and an Up Next queue.
+It comes in two versions: a **window app** (Swing) and a **console app** (text menus). Both use the same code underneath.
 Every data structure is implemented from scratch.
 
 **Optional Spotify mode:** connect a Spotify Premium account, and Play/Next/Previous control real playback
 in your Spotify app. You can also import your Spotify playlists and search Spotify for songs.
 Without Spotify, everything still works and playback is simulated.
+
+![Screenshot of the window version](docs/screenshot.png)
 
 ![High-level design](docs/design.png)
 
@@ -26,21 +29,27 @@ See [`docs/PROJECT_IDEA.md`](docs/PROJECT_IDEA.md) for the full project descript
 
 You need a **JDK 17 or newer** (check with `java -version`).
 
-**macOS / Linux / Git Bash**
-```sh
-./run.sh
-```
-
-**Windows (Command Prompt)**
-```bat
-run.bat
-```
+| | Window version | Console version |
+|---|---|---|
+| **Windows** | `run.bat` (or double-click it) | `run-console.bat` |
+| **macOS / Linux / Git Bash** | `./run.sh` | `./run-console.sh` |
 
 **Or by hand**
 ```sh
 javac -d out $(find src -name "*.java")
-java -cp out app.Main
+java -cp out gui.MusicApp      # window
+java -cp out app.Main          # console
 ```
+
+### Using the window version
+- **Double-click** a song to play it. When it ends, the next song starts automatically.
+- **Right-click** a song to add it to Up Next, add it to a playlist, link it to Spotify, or delete it.
+- Use the **sidebar** to switch between All Songs and your playlists. Right-click a playlist to rename or delete it.
+- Select songs in a playlist, then use **Move Up/Down**, **Remove**, **Shuffle**, or **Reverse**.
+- **Search** at the top right: in All Songs it searches titles with the BST prefix search; in a playlist it filters by title or artist.
+- **Library → Data Structure Stats** shows the hash table size, BST height, queue size, and stack size live. This is handy for the demo.
+- Keyboard: **Space** play/pause, **Ctrl+Right/Left** next/previous, **Ctrl+U** add to Up Next, **Ctrl+F** search, **Ctrl+N** new playlist, **Ctrl+S** save, **Alt+Up/Down** move a song, **Delete** remove (use Cmd instead of Ctrl on a Mac).
+- Changes save automatically when you close the window.
 
 The program loads `data/library.csv` (24 sample songs) and `data/playlists.csv` (two sample playlists).
 Changes are saved back to those files when you choose **Save** or **Save and exit**.
@@ -61,10 +70,11 @@ Requires **Spotify Premium** (Spotify's rule for apps that control playback).
 1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), log in, and click **Create app**.
 2. Use any name and description. For **Redirect URI**, add exactly `http://127.0.0.1:8888/callback`.
 3. Check **Web API**, accept the terms, and save. Open the app's **Settings** and copy the **Client ID**.
-4. Run the program and choose **6) Spotify → 1) Connect**. Paste the Client ID, then log in and click **Agree** in the browser window that opens.
+4. In the window version, click the green **Connect** button at the bottom left. In the console version, choose **6) Spotify → 1) Connect**. Paste the Client ID, then log in and click **Agree** in the browser window that opens.
 5. **Open the Spotify app** on your computer or phone. That's where the sound comes from.
 
-Now, when you play a playlist or press Next or Previous, songs that are linked to Spotify (marked `*`) play in your Spotify app.
+Now, when you play a playlist or press Next or Previous, songs that are linked to Spotify (green dot in the window, `*` in the console) play in your Spotify app.
+In the window version, songs move on automatically when they finish.
 Use the Spotify menu to:
 - **Import one of my Spotify playlists:** copies the songs into your library and makes a matching playlist. Spotify only shares songs from playlists you created yourself.
 - **Search Spotify and add songs**
@@ -88,6 +98,7 @@ The app uses the Authorization Code with PKCE login flow, so no client secret is
 - **Player:** play a playlist from any position, Next and Previous, view and clear the Up Next queue, view recently played songs, repeat on/off
 - **Stats:** song, artist, and playlist counts, total length, hash table size, and BST height compared to a balanced tree
 - **Spotify (optional):** browser login, real playback in the Spotify app, playlist import, Spotify search, and linking songs
+- **Window version:** dark theme, double-click to play, right-click menus, auto-advance when a song ends, live progress bar, Up Next and Recently Played panels, keyboard shortcuts
 - **Saving:** CSV files that handle commas and quotes in titles; bad lines are skipped with a warning instead of crashing the program
 
 ## Project structure
@@ -96,11 +107,12 @@ The app uses the Authorization Code with PKCE login flow, so no client secret is
 src/
   ds/      DoublyLinkedList, LinkedQueue, LinkedStack, HashTable, SongBST
   model/   Song, Playlist
-  app/     Main (menus), MusicLibrary, Player, Storage
+  app/     Main (console menus), MusicLibrary, Player, Storage
+  gui/     MusicApp (window), SongTableModel, SpotifyController, Theme
   spotify/ SpotifyAuth (login), SpotifyClient (Web API), Json (small JSON parser)
 test/      TestRunner, spotify/SpotifyTests (fake Spotify server), no external libraries needed
 data/      library.csv, playlists.csv (sample data)
-docs/      PROJECT_IDEA.md, design.svg, design.png
+docs/      PROJECT_IDEA.md, design.svg, design.png, screenshot.png
 ```
 
 ## Built with GenAI

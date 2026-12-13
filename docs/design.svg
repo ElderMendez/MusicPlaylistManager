@@ -27,11 +27,11 @@
 
   <!-- User and Main -->
   <rect x="500" y="62" width="200" height="44" rx="22" class="plain"/>
-  <text x="600" y="89" text-anchor="middle" class="t">User (keyboard)</text>
+  <text x="600" y="89" text-anchor="middle" class="t">User (mouse + keyboard)</text>
   <path d="M600,106 L600,146" class="line" marker-end="url(#arrow)"/>
 
   <rect x="400" y="148" width="400" height="64" rx="8" class="plain"/>
-  <text x="600" y="174" text-anchor="middle" class="t">Main.java: console menus</text>
+  <text x="600" y="174" text-anchor="middle" class="t">MusicApp.java (window)  /  Main.java (console)</text>
   <text x="600" y="196" text-anchor="middle" class="s">Library · Playlists · Player · Stats · Save · Spotify</text>
 
   <path d="M520,212 L290,266" class="line" marker-end="url(#arrow)"/>
@@ -126,7 +126,7 @@
   <text x="825" y="680" text-anchor="middle" class="t">Spotify app</text>
   <text x="825" y="700" text-anchor="middle" class="s">phone or computer plays the audio</text>
   <text x="1058" y="672" text-anchor="middle" class="s">After Play / Next /</text>
-  <text x="1058" y="689" text-anchor="middle" class="s">Previous, Main sends</text>
+  <text x="1058" y="689" text-anchor="middle" class="s">Previous, the app sends</text>
   <text x="1058" y="706" text-anchor="middle" class="s">the song's Spotify URI</text>
 
   <g transform="translate(0,110)">
