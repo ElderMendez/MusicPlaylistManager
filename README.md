@@ -1,8 +1,12 @@
 # Music Playlist Manager
 
 A console music library and playlist manager written in Java for the CSC 223 GenAI Project.
-It has a song library, playlists, and a simulated player with Next, Previous, and an Up Next queue.
+It has a song library, playlists, and a player with Next, Previous, and an Up Next queue.
 Every data structure is implemented from scratch.
+
+**Optional Spotify mode:** connect a Spotify Premium account, and Play/Next/Previous control real playback
+in your Spotify app. You can also import your Spotify playlists and search Spotify for songs.
+Without Spotify, everything still works and playback is simulated.
 
 ![High-level design](docs/design.png)
 
@@ -13,7 +17,7 @@ Every data structure is implemented from scratch.
 | Doubly linked list | `src/ds/DoublyLinkedList.java` | Playlists (insert, remove, move, reverse) and the songs for each artist |
 | Queue | `src/ds/LinkedQueue.java` | "Up Next" queue (FIFO) |
 | Stack | `src/ds/LinkedStack.java` | Previous/Next history (LIFO), like a browser's Back/Forward |
-| Hash table | `src/ds/HashTable.java` | Song by ID, songs by artist, playlist by name (O(1) average) |
+| Hash table | `src/ds/HashTable.java` | Song by ID, songs by artist, playlist by name, song by Spotify URI (O(1) average) |
 | Binary search tree | `src/ds/SongBST.java` | A–Z song list (in-order traversal) and title prefix search |
 
 See [`docs/PROJECT_IDEA.md`](docs/PROJECT_IDEA.md) for the full project description.
@@ -47,7 +51,35 @@ To use a different data folder, pass it as an argument: `java -cp out app.Main m
 ```sh
 ./test.sh
 ```
-This compiles everything and runs `test/TestRunner.java`, which checks each data structure, the library, the playlists, the player logic, and saving and loading. It should print `71 passed, 0 failed`.
+This compiles everything and runs `test/TestRunner.java`, which checks each data structure, the library, the playlists, the player logic, and saving and loading. It should print `104 passed, 0 failed`.
+The Spotify tests run against a fake Spotify server on your own computer, so they need no internet or account.
+
+## Connecting Spotify (optional)
+
+Requires **Spotify Premium** (Spotify's rule for apps that control playback).
+
+1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), log in, and click **Create app**.
+2. Use any name and description. For **Redirect URI**, add exactly `http://127.0.0.1:8888/callback`.
+3. Check **Web API**, accept the terms, and save. Open the app's **Settings** and copy the **Client ID**.
+4. Run the program and choose **6) Spotify → 1) Connect**. Paste the Client ID, then log in and click **Agree** in the browser window that opens.
+5. **Open the Spotify app** on your computer or phone. That's where the sound comes from.
+
+Now, when you play a playlist or press Next or Previous, songs that are linked to Spotify (marked `*`) play in your Spotify app.
+Use the Spotify menu to:
+- **Import one of my Spotify playlists:** copies the songs into your library and makes a matching playlist. Spotify only shares songs from playlists you created yourself.
+- **Search Spotify and add songs**
+- **Link a library song:** connects one of the sample songs to its Spotify track
+- **Pause/resume**, **show devices**, and **turn Spotify playback on/off**. Turn it off for a fully offline demo.
+
+Your Client ID and login are saved in `data/spotify.properties` and `data/spotify_token.properties`.
+Both are in `.gitignore`, so they are **never pushed to GitHub**. Choose **Disconnect** to delete the saved login.
+The app uses the Authorization Code with PKCE login flow, so no client secret is needed.
+
+**Troubleshooting**
+- *"No Spotify device is open"*: open the Spotify app, play anything for a second, then try again.
+- *"INVALID_CLIENT: Invalid redirect URI"*: the Redirect URI in the dashboard must be exactly `http://127.0.0.1:8888/callback` (with `127.0.0.1`, not `localhost`).
+- *403 errors*: log in with the same Spotify account that created the developer app.
+- *Port 8888 in use*: close other copies of the program and try again.
 
 ## Features
 
@@ -55,6 +87,7 @@ This compiles everything and runs `test/TestRunner.java`, which checks each data
 - **Playlists:** create, rename, and delete playlists; add songs by ID or by searching; remove, move, shuffle (Fisher–Yates), and reverse
 - **Player:** play a playlist from any position, Next and Previous, view and clear the Up Next queue, view recently played songs, repeat on/off
 - **Stats:** song, artist, and playlist counts, total length, hash table size, and BST height compared to a balanced tree
+- **Spotify (optional):** browser login, real playback in the Spotify app, playlist import, Spotify search, and linking songs
 - **Saving:** CSV files that handle commas and quotes in titles; bad lines are skipped with a warning instead of crashing the program
 
 ## Project structure
@@ -64,7 +97,8 @@ src/
   ds/      DoublyLinkedList, LinkedQueue, LinkedStack, HashTable, SongBST
   model/   Song, Playlist
   app/     Main (menus), MusicLibrary, Player, Storage
-test/      TestRunner (no external libraries needed)
+  spotify/ SpotifyAuth (login), SpotifyClient (Web API), Json (small JSON parser)
+test/      TestRunner, spotify/SpotifyTests (fake Spotify server), no external libraries needed
 data/      library.csv, playlists.csv (sample data)
 docs/      PROJECT_IDEA.md, design.svg, design.png
 ```
