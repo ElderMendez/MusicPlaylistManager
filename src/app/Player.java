@@ -98,6 +98,19 @@ public class Player {
         }
     }
 
+    /**
+     * After Undo/Redo, forgets any song that's no longer in the library
+     * (checks the current song, Up Next, and both history stacks).
+     */
+    public void forgetSongsNotIn(MusicLibrary lib) {
+        ds.DoublyLinkedList<Song> gone = new ds.DoublyLinkedList<>();
+        if (current != null && lib.getSong(current.getId()) != current) gone.addLast(current);
+        for (Song s : upNext) if (lib.getSong(s.getId()) != s) gone.addLast(s);
+        for (Song s : history) if (lib.getSong(s.getId()) != s) gone.addLast(s);
+        for (Song s : forward) if (lib.getSong(s.getId()) != s) gone.addLast(s);
+        for (Song s : gone) forgetSong(s);
+    }
+
     /** Call this when a playlist is deleted. */
     public void forgetPlaylist(Playlist p) {
         if (p == playlist) {

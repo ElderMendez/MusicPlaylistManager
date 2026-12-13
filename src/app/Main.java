@@ -25,6 +25,7 @@ public class Main {
 
     private final MusicLibrary lib = new MusicLibrary();
     private final Player player = new Player();
+    private final UndoManager undo = new UndoManager(lib); // two stacks: undo and redo
     private final Storage storage;
     private final BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
     private final Random rng = new Random();
@@ -69,6 +70,8 @@ public class Main {
             System.out.println(" 3) Player");
             System.out.println(" 4) Stats");
             System.out.println(" 5) Save");
+            System.out.println(" 7) Undo" + (undo.canUndo() ? "  (" + undo.undoName() + ")" : ""));
+            System.out.println(" 8) Redo" + (undo.canRedo() ? "  (" + undo.redoName() + ")" : ""));
             System.out.println(" 6) Spotify  " + spotifyStatusShort());
             System.out.println(" 0) Save and exit");
             String choice = prompt("Choose");
@@ -79,6 +82,8 @@ public class Main {
                 case "3": playerMenu(); break;
                 case "4": stats(); break;
                 case "5": save(); break;
+                case "7": undoOrRedo(true); break;
+                case "8": undoOrRedo(false); break;
                 case "6": spotifyMenu(); break;
                 case "0": saveAndExit(); return;
                 default: System.out.println("Please pick one of the numbers shown.");
@@ -179,6 +184,7 @@ public class Main {
             }
         }
         Song s = lib.addSong(title, artist, album, genre, secs);
+        undo.record(new UndoManager.AddSongEdit(s));
         unsavedChanges = true;
         System.out.println("Added " + s);
     }
@@ -188,7 +194,9 @@ public class Main {
         if (s == null) return;
         String yes = prompt("Delete \"" + s.getTitle() + "\" from the library and all playlists? (y/n)");
         if (yes != null && yes.equalsIgnoreCase("y")) {
+            UndoManager.Edit edit = new UndoManager.DeleteSongsEdit(lib, new Song[]{s});
             lib.removeSong(s.getId());
+            undo.record(edit);
             player.forgetSong(s);
             unsavedChanges = true;
             System.out.println("Deleted.");
@@ -228,6 +236,7 @@ public class Main {
                     if (name == null) return;
                     try {
                         Playlist p = lib.createPlaylist(name);
+                        undo.record(new UndoManager.CreatePlaylistEdit(p));
                         unsavedChanges = true;
                         System.out.println("Created \"" + p.getName() + "\".");
                         playlistMenu(p);
@@ -242,7 +251,9 @@ public class Main {
                     String name = promptRequired("New name");
                     if (name == null) return;
                     try {
-                        lib.renamePlaylist(p.getName(), name);
+                        String old = p.getName();
+                        lib.renamePlaylist(old, name);
+                        undo.record(new UndoManager.RenamePlaylistEdit(p, old));
                         unsavedChanges = true;
                         System.out.println("Renamed.");
                     } catch (IllegalArgumentException e) {
@@ -256,6 +267,7 @@ public class Main {
                     String yes = prompt("Delete playlist \"" + p.getName() + "\"? (y/n)");
                     if (yes != null && yes.equalsIgnoreCase("y")) {
                         lib.deletePlaylist(p.getName());
+                        undo.record(new UndoManager.DeletePlaylistEdit(p));
                         player.forgetPlaylist(p);
                         unsavedChanges = true;
                         System.out.println("Deleted.");
@@ -286,7 +298,9 @@ public class Main {
                 case "1": {
                     Song s = askSong("Song id to add");
                     if (s != null) {
+                        Song[] before = p.snapshot();
                         p.add(s);
+                        undo.record(new UndoManager.PlaylistOrderEdit("Add " + s.getTitle() + " to " + p.getName(), p, before));
                         unsavedChanges = true;
                         System.out.println("Added " + s.getTitle() + ".");
                     }
@@ -297,7 +311,9 @@ public class Main {
                     if (p.size() == 0) { System.out.println("Playlist is empty."); break; }
                     Integer pos = askPosition("Position to remove", p.size());
                     if (pos != null) {
+                        Song[] before = p.snapshot();
                         Song removed = p.removeAt(pos);
+                        undo.record(new UndoManager.PlaylistOrderEdit("Remove " + removed.getTitle() + " from " + p.getName(), p, before));
                         unsavedChanges = true;
                         player.resync();
                     System.out.println("Removed " + removed.getTitle() + ".");
@@ -310,20 +326,26 @@ public class Main {
                     if (from == null) break;
                     Integer to = askPosition("To position", p.size());
                     if (to == null) break;
+                    Song[] before = p.snapshot();
                     p.move(from, to);
+                    undo.record(new UndoManager.PlaylistOrderEdit("Move " + p.get(to).getTitle(), p, before));
                     unsavedChanges = true;
                     player.resync();
                     System.out.println("Moved.");
                     break;
                 }
                 case "5":
+                    Song[] beforeShuffle = p.snapshot();
                     p.shuffle(rng);
+                    undo.record(new UndoManager.PlaylistOrderEdit("Shuffle " + p.getName(), p, beforeShuffle));
                     unsavedChanges = true;
                     player.resync();
                     System.out.println("Shuffled.");
                     break;
                 case "6":
+                    Song[] beforeReverse = p.snapshot();
                     p.reverse();
+                    undo.record(new UndoManager.PlaylistOrderEdit("Reverse " + p.getName(), p, beforeReverse));
                     unsavedChanges = true;
                     player.resync();
                     System.out.println("Reversed.");
@@ -353,6 +375,7 @@ public class Main {
         String pick = prompt("Numbers to add, separated by spaces (or 'all')");
         if (pick == null || pick.isBlank()) return;
         int added = 0;
+        Song[] before = p.snapshot();
         if (pick.trim().equalsIgnoreCase("all")) {
             for (Song s : results) { p.add(s); added++; }
         } else {
@@ -367,7 +390,10 @@ public class Main {
                 }
             }
         }
-        if (added > 0) unsavedChanges = true;
+        if (added > 0) {
+            unsavedChanges = true;
+            undo.record(new UndoManager.PlaylistOrderEdit("Add " + added + " song(s) to " + p.getName(), p, before));
+        }
         System.out.println("Added " + added + " song(s).");
     }
 
@@ -622,6 +648,7 @@ public class Main {
             System.out.println("That playlist has no songs that can be imported.");
             return;
         }
+        UndoManager.CompositeEdit edit = new UndoManager.CompositeEdit("Import " + chosen.name);
         Playlist target = lib.getPlaylist(chosen.name);
         if (target != null) {
             String yes = prompt("You already have a playlist called \"" + target.getName() + "\". Add these songs to it? (y/n)");
@@ -631,12 +658,18 @@ public class Main {
             }
         } else {
             target = lib.createPlaylist(chosen.name);
+            edit.add(new UndoManager.CreatePlaylistEdit(target));
         }
+        Song[] order = target.snapshot();
         int before = lib.songCount();
         for (SpotifyTrack t : tracks) {
+            boolean isNew = lib.getSongBySpotifyUri(t.uri) == null;
             Song s = lib.addOrGetSpotifyTrack(t.uri, t.name, t.artist, t.album, t.durationSeconds);
+            if (isNew) edit.add(new UndoManager.AddSongEdit(s));
             target.add(s);
         }
+        edit.add(new UndoManager.PlaylistOrderEdit("Import " + chosen.name, target, order));
+        undo.record(edit);
         unsavedChanges = true;
         System.out.println("Imported " + tracks.size() + " songs into \"" + target.getName() + "\" ("
                 + (lib.songCount() - before) + " new to your library).");
@@ -657,12 +690,15 @@ public class Main {
         String pick = prompt("Numbers to add, separated by spaces (or Enter to cancel)");
         if (pick == null || pick.isBlank()) return;
         DoublyLinkedList<Song> added = new DoublyLinkedList<>();
+        UndoManager.CompositeEdit edit = new UndoManager.CompositeEdit("Add Spotify songs");
         for (String part : pick.trim().split("[\\s,]+")) {
             try {
                 int n = Integer.parseInt(part);
                 if (n < 1 || n > results.size()) throw new NumberFormatException();
                 SpotifyTrack t = results.get(n - 1);
+                boolean isNew = lib.getSongBySpotifyUri(t.uri) == null;
                 Song s = lib.addOrGetSpotifyTrack(t.uri, t.name, t.artist, t.album, t.durationSeconds);
+                if (isNew) edit.add(new UndoManager.AddSongEdit(s));
                 added.addLast(s);
                 System.out.println("  added " + s);
             } catch (NumberFormatException e) {
@@ -672,13 +708,20 @@ public class Main {
         if (added.isEmpty()) return;
         unsavedChanges = true;
         String pl = prompt("Also add to a playlist? Type its name (or Enter to skip)");
-        if (pl == null || pl.isBlank()) return;
+        if (pl == null || pl.isBlank()) {
+            if (!edit.isEmpty()) undo.record(edit);
+            return;
+        }
         Playlist p = lib.getPlaylist(pl);
         if (p == null) {
             p = lib.createPlaylist(pl);
+            edit.add(new UndoManager.CreatePlaylistEdit(p));
             System.out.println("Created playlist \"" + p.getName() + "\".");
         }
+        Song[] order = p.snapshot();
         for (Song s : added) p.add(s);
+        edit.add(new UndoManager.PlaylistOrderEdit("Add to " + p.getName(), p, order));
+        undo.record(edit);
         System.out.println("Added " + added.size() + " song(s) to \"" + p.getName() + "\".");
     }
 
@@ -694,7 +737,9 @@ public class Main {
         Integer pick = askPosition("Which one is it (Enter to cancel)", results.size());
         if (pick == null) return;
         try {
+            UndoManager.Edit edit = new UndoManager.LinkSpotifyEdit(s, results.get(pick).uri);
             lib.linkToSpotify(s, results.get(pick).uri);
+            undo.record(edit);
             unsavedChanges = true;
             System.out.println("Linked! \"" + s.getTitle() + "\" will now play through Spotify.");
         } catch (IllegalArgumentException e) {
@@ -710,6 +755,27 @@ public class Main {
             }
         } catch (Throwable ignored) {
             // No desktop (or it failed) - the link was printed so the user can open it by hand
+        }
+    }
+
+    // ============================== undo / redo ==============================
+
+    private void undoOrRedo(boolean isUndo) {
+        try {
+            String what = isUndo ? undo.undo() : undo.redo();
+            if (what == null) {
+                System.out.println(isUndo ? "Nothing to undo." : "Nothing to redo.");
+                return;
+            }
+            // Make sure the player doesn't keep songs or playlists the undo removed
+            player.forgetSongsNotIn(lib);
+            Playlist pp = player.getPlaylist();
+            if (pp != null && lib.getPlaylist(pp.getName()) != pp) player.forgetPlaylist(pp);
+            player.resync();
+            unsavedChanges = true;
+            System.out.println((isUndo ? "Undid: " : "Redid: ") + what);
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage());
         }
     }
 
@@ -730,6 +796,7 @@ public class Main {
         System.out.println("Linked to Spotify:       " + lib.spotifySongCount() + " songs");
         System.out.println("Up Next queue size:      " + player.getUpNext().size());
         System.out.println("History stack size:      " + player.getHistory().size());
+        System.out.println("Undo / redo stack sizes: " + undo.undoSize() + " / " + undo.redoSize());
     }
 
     private static int balancedHeight(int n) {

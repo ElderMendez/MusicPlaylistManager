@@ -56,6 +56,17 @@ public class Playlist {
         songs.move(from, to);
     }
 
+    /** A copy of the current song order (used by Undo/Redo). */
+    public Song[] snapshot() {
+        return songs.toArray(new Song[0]);
+    }
+
+    /** Replaces the songs with the given order (used by Undo/Redo). */
+    public void setSongs(Song[] order) {
+        songs.clear();
+        for (Song s : order) songs.addLast(s);
+    }
+
     public int totalSeconds() {
         int total = 0;
         for (Song s : songs) total += s.getDurationSeconds();

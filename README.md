@@ -19,7 +19,7 @@ Without Spotify, everything still works and playback is simulated.
 |---|---|---|
 | Doubly linked list | `src/ds/DoublyLinkedList.java` | Playlists (insert, remove, move, reverse) and the songs for each artist |
 | Queue | `src/ds/LinkedQueue.java` | "Up Next" queue (FIFO) |
-| Stack | `src/ds/LinkedStack.java` | Previous/Next history (LIFO), like a browser's Back/Forward |
+| Stack | `src/ds/LinkedStack.java` | Previous/Next history (LIFO), like a browser's Back/Forward, and **Undo/Redo** (`src/app/UndoManager.java`) |
 | Hash table | `src/ds/HashTable.java` | Song by ID, songs by artist, playlist by name, song by Spotify URI (O(1) average) |
 | Binary search tree | `src/ds/SongBST.java` | A–Z song list (in-order traversal) and title prefix search |
 
@@ -48,7 +48,8 @@ java -cp out app.Main          # console
 - Select songs in a playlist, then use **Move Up/Down**, **Remove**, **Shuffle**, or **Reverse**.
 - **Search** at the top right: in All Songs it searches titles with the BST prefix search; in a playlist it filters by title or artist.
 - **Library → Data Structure Stats** shows the hash table size, BST height, queue size, and stack size live. This is handy for the demo.
-- Keyboard: **Space** play/pause, **Ctrl+Right/Left** next/previous, **Ctrl+U** add to Up Next, **Ctrl+F** search, **Ctrl+N** new playlist, **Ctrl+S** save, **Alt+Up/Down** move a song, **Delete** remove (use Cmd instead of Ctrl on a Mac).
+- **Undo / Redo** (Ctrl+Z / Ctrl+Y, the Undo/Redo buttons, or the Edit menu) works for every change: adding, removing, moving, shuffling, and reversing songs; creating, renaming, and deleting playlists; adding and deleting songs; Spotify imports; and Spotify links. The Edit menu shows exactly what will be undone.
+- Keyboard: **Space** play/pause, **Ctrl+Z / Ctrl+Y** undo/redo, **Ctrl+Right/Left** next/previous, **Ctrl+U** add to Up Next, **Ctrl+F** search, **Ctrl+N** new playlist, **Ctrl+S** save, **Alt+Up/Down** move a song, **Delete** remove (use Cmd instead of Ctrl on a Mac).
 - Changes save automatically when you close the window.
 
 The program loads `data/library.csv` (24 sample songs) and `data/playlists.csv` (two sample playlists).
@@ -60,7 +61,7 @@ To use a different data folder, pass it as an argument: `java -cp out app.Main m
 ```sh
 ./test.sh
 ```
-This compiles everything and runs `test/TestRunner.java`, which checks each data structure, the library, the playlists, the player logic, and saving and loading. It should print `104 passed, 0 failed`.
+This compiles everything and runs `test/TestRunner.java`, which checks each data structure, the library, the playlists, the player logic, and saving and loading. It should print `132 passed, 0 failed`.
 The Spotify tests run against a fake Spotify server on your own computer, so they need no internet or account.
 
 ## Connecting Spotify (optional)
@@ -96,7 +97,8 @@ The app uses the Authorization Code with PKCE login flow, so no client secret is
 - **Library:** list all songs A–Z, search by title prefix, list songs by artist, list artists, add and delete songs, play a song right away, or add it to Up Next
 - **Playlists:** create, rename, and delete playlists; add songs by ID or by searching; remove, move, shuffle (Fisher–Yates), and reverse
 - **Player:** play a playlist from any position, Next and Previous, view and clear the Up Next queue, view recently played songs, repeat on/off
-- **Stats:** song, artist, and playlist counts, total length, hash table size, and BST height compared to a balanced tree
+- **Undo / Redo:** two stacks. Every change is pushed onto the undo stack; undoing pops it and pushes it onto the redo stack; a new change clears the redo stack. Keeps the newest 200 changes.
+- **Stats:** song, artist, and playlist counts, total length, hash table size, BST height compared to a balanced tree, and undo/redo stack sizes
 - **Spotify (optional):** browser login, real playback in the Spotify app, playlist import, Spotify search, and linking songs
 - **Window version:** dark theme, double-click to play, right-click menus, auto-advance when a song ends, live progress bar, Up Next and Recently Played panels, keyboard shortcuts
 - **Saving:** CSV files that handle commas and quotes in titles; bad lines are skipped with a warning instead of crashing the program
@@ -107,7 +109,7 @@ The app uses the Authorization Code with PKCE login flow, so no client secret is
 src/
   ds/      DoublyLinkedList, LinkedQueue, LinkedStack, HashTable, SongBST
   model/   Song, Playlist
-  app/     Main (console menus), MusicLibrary, Player, Storage
+  app/     Main (console menus), MusicLibrary, Player, Storage, UndoManager
   gui/     MusicApp (window), SongTableModel, SpotifyController, Theme
   spotify/ SpotifyAuth (login), SpotifyClient (Web API), Json (small JSON parser)
 test/      TestRunner, spotify/SpotifyTests (fake Spotify server), no external libraries needed

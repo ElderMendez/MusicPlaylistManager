@@ -155,6 +155,15 @@ public class MusicLibrary {
         return p;
     }
 
+    /** Puts an existing Playlist object back (used by Undo/Redo). */
+    public void addPlaylist(Playlist p) {
+        String key = p.getName().toLowerCase();
+        if (playlists.containsKey(key)) {
+            throw new IllegalStateException("a playlist named \"" + p.getName() + "\" already exists");
+        }
+        playlists.put(key, p);
+    }
+
     public Playlist getPlaylist(String name) {
         return playlists.get(name.trim().toLowerCase());
     }

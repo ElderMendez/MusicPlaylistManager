@@ -10,10 +10,10 @@ The project uses **five data structures from this course, all written from scrat
 |---|---|---|
 | **Doubly linked list** | Each playlist; the list of songs per artist | Playlists are constantly inserted into, removed from, and reordered, and the list can be walked forward or backward (used by "reverse"). |
 | **Queue** (linked) | The "Up Next" queue | Songs you queue should play in the order you queued them, which is FIFO. |
-| **Stack** (linked) ×2 | Play history and "forward" history | Previous and Next work like a browser's Back and Forward buttons: the most recent song comes back first (LIFO). |
+| **Stack** (linked) ×4 | Play history and "forward" history; Undo and Redo | Previous and Next work like a browser's Back and Forward buttons: the most recent song comes back first (LIFO). Undo/Redo works the same way: the last change is the first one undone, and an undone change moves to the redo stack. |
 | **Hash table** (separate chaining, resizes at 0.75 load) | Song by ID, songs by artist, playlist by name, song by Spotify URI | Gives O(1) average lookup instead of scanning every song, and stops the same Spotify track from being imported twice. |
 | **Binary search tree** | Songs ordered by title | An in-order traversal gives the A–Z listing, and prefix search ("titles starting with *Don*") skips subtrees that can't match. |
 
 **Tools:** Java 17+ (JDK), **Swing** for the window interface, Java's built-in `HttpClient` and the **Spotify Web API** (OAuth 2.0 login with PKCE), VS Code or IntelliJ, Git and GitHub for version control, Claude (GenAI) to help design, write, test, and debug the code, and draw.io/SVG for the design diagram. The project also includes its own test program (`test/TestRunner.java`) that checks every data structure and feature.
 
-**Possible extensions if time allows:** undo/redo for playlist edits (another stack), drag-and-drop reordering in the window, or "smart" playlists by genre.
+**Possible extensions if time allows:** drag-and-drop reordering in the window, or "smart" playlists by genre.

@@ -1,6 +1,7 @@
 import app.MusicLibrary;
 import app.Player;
 import app.Storage;
+import app.UndoManager;
 import ds.DoublyLinkedList;
 import ds.HashTable;
 import ds.LinkedQueue;
@@ -32,6 +33,7 @@ public class TestRunner {
         testPlaylist();
         testPlayer();
         testStorage();
+        testUndo();
 
         int[] sp = spotify.SpotifyTests.run();  // uses a fake local Spotify server, no internet needed
         passed += sp[0];
@@ -178,6 +180,141 @@ public class TestRunner {
         check(d.getId() == 4, "Ids are not reused");
         lib.renamePlaylist("mix", "Party");
         check(lib.getPlaylist("party") == p && lib.getPlaylist("mix") == null, "Rename playlist");
+    }
+
+
+    private static String ids(Playlist p) {
+        StringBuilder sb = new StringBuilder();
+        for (Song s : p.getSongs()) sb.append(s.getId()).append(' ');
+        return sb.toString().trim();
+    }
+
+    private static void testUndo() {
+        MusicLibrary lib = new MusicLibrary();
+        UndoManager u = new UndoManager(lib);
+        Song a = lib.addSong("Alpha", "X", "", "", 100);
+        Song b = lib.addSong("Bravo", "Y", "", "", 100);
+        Song c = lib.addSong("Charlie", "Y", "", "", 100, "spotify:track:CCC");
+        Playlist p = lib.createPlaylist("Mix");
+        p.add(a); p.add(b); p.add(c);
+        Playlist q = lib.createPlaylist("Other");
+        q.add(c); q.add(a);
+        check(!u.canUndo() && u.undo() == null, "Undo with empty stack does nothing");
+
+        // reorder edits
+        Song[] before = p.snapshot();
+        p.reverse();
+        u.record(new UndoManager.PlaylistOrderEdit("Reverse Mix", p, before));
+        check(ids(p).equals("3 2 1") && "Reverse Mix".equals(u.undoName()), "Edit recorded");
+        check("Reverse Mix".equals(u.undo()) && ids(p).equals("1 2 3"), "Undo reverse");
+        check(u.canRedo() && "Reverse Mix".equals(u.redo()) && ids(p).equals("3 2 1"), "Redo reverse");
+        u.undo();
+        before = p.snapshot();
+        p.move(0, 2);
+        u.record(new UndoManager.PlaylistOrderEdit("Move", p, before));
+        check(!u.canRedo(), "New change clears the redo stack");
+        u.undo();
+        check(ids(p).equals("1 2 3"), "Undo move");
+
+        // delete a song that is in two playlists, then undo
+        UndoManager.Edit del = new UndoManager.DeleteSongsEdit(lib, new Song[]{c});
+        lib.removeSong(c.getId());
+        u.record(del);
+        check(ids(p).equals("1 2") && ids(q).equals("1") && lib.getSong(3) == null, "Delete removes from playlists");
+        u.undo();
+        check(lib.getSong(3) == c && ids(p).equals("1 2 3") && ids(q).equals("3 1"), "Undo delete restores song and positions");
+        check(lib.searchTitle("char").size() == 1 && lib.getSongsByArtist("y").size() == 2
+                && lib.getSongBySpotifyUri("spotify:track:CCC") == c, "Undo delete restores BST, artist, and Spotify indexes");
+        u.redo();
+        check(lib.getSong(3) == null && ids(q).equals("1"), "Redo delete");
+        u.undo();
+
+        // playlists: create / rename / delete
+        Playlist n = lib.createPlaylist("New");
+        u.record(new UndoManager.CreatePlaylistEdit(n));
+        u.undo();
+        check(lib.getPlaylist("new") == null, "Undo create playlist");
+        u.redo();
+        check(lib.getPlaylist("new") == n, "Redo create playlist");
+        lib.renamePlaylist("New", "Renamed");
+        u.record(new UndoManager.RenamePlaylistEdit(n, "New"));
+        u.undo();
+        check(lib.getPlaylist("new") == n && lib.getPlaylist("renamed") == null, "Undo rename");
+        u.redo();
+        check(lib.getPlaylist("renamed") == n, "Redo rename");
+        lib.deletePlaylist("Mix");
+        u.record(new UndoManager.DeletePlaylistEdit(p));
+        u.undo();
+        check(lib.getPlaylist("mix") == p && ids(p).equals("1 2 3"), "Undo delete playlist keeps its songs");
+
+        // conflict: name taken in the meantime -> clear error, stack unchanged
+        lib.deletePlaylist("Mix");
+        u.record(new UndoManager.DeletePlaylistEdit(p));
+        lib.createPlaylist("Mix");
+        int sizeBefore = u.undoSize();
+        boolean conflict = false;
+        try { u.undo(); } catch (IllegalStateException e) { conflict = e.getMessage().contains("already exists"); }
+        check(conflict && u.undoSize() == sizeBefore && u.canUndo(), "Undo conflict is reported and kept on the stack");
+        lib.deletePlaylist("Mix");
+        u.undo();
+        check(lib.getPlaylist("mix") == p, "Undo works after the conflict is resolved");
+
+        // add song / link
+        Song d = lib.addSong("Delta", "Z", "", "", 50);
+        u.record(new UndoManager.AddSongEdit(d));
+        u.undo();
+        check(lib.getSong(d.getId()) == null && lib.searchTitle("delta").isEmpty(), "Undo add song");
+        u.redo();
+        check(lib.getSong(d.getId()) == d, "Redo add song");
+        UndoManager.Edit link = new UndoManager.LinkSpotifyEdit(d, "spotify:track:DDD");
+        lib.linkToSpotify(d, "spotify:track:DDD");
+        u.record(link);
+        u.undo();
+        check(!d.isOnSpotify() && lib.getSongBySpotifyUri("spotify:track:DDD") == null, "Undo link");
+        u.redo();
+        check(lib.getSongBySpotifyUri("spotify:track:DDD") == d, "Redo link");
+
+        // composite (like a Spotify import): new playlist + new songs + an existing song
+        UndoManager.CompositeEdit imp = new UndoManager.CompositeEdit("Import Road Trip");
+        Playlist rt = lib.createPlaylist("Road Trip");
+        imp.add(new UndoManager.CreatePlaylistEdit(rt));
+        Song[] order = rt.snapshot();
+        Song e1 = lib.addOrGetSpotifyTrack("spotify:track:E1", "Echo", "E", "", 60);
+        imp.add(new UndoManager.AddSongEdit(e1));
+        rt.add(e1);
+        rt.add(lib.addOrGetSpotifyTrack("spotify:track:CCC", "Charlie", "Y", "", 100)); // already in library
+        imp.add(new UndoManager.PlaylistOrderEdit("Import", rt, order));
+        u.record(imp);
+        int songs = lib.songCount();
+        u.undo();
+        check(lib.getPlaylist("road trip") == null && lib.getSong(e1.getId()) == null
+                && lib.getSong(c.getId()) == c && lib.songCount() == songs - 1, "Undo import removes only what it added");
+        u.redo();
+        check(lib.getPlaylist("road trip") == rt && rt.size() == 2 && rt.get(0) == e1, "Redo import");
+
+        // player forgets songs that an undo removed
+        Player pl = new Player();
+        pl.play(rt, 0);
+        pl.enqueue(e1);
+        u.undo();
+        pl.forgetSongsNotIn(lib);
+        check(pl.getCurrent() == null && pl.getUpNext().isEmpty(), "Player forgets songs removed by undo");
+
+        // the undo stack is capped so it can't grow forever
+        UndoManager big = new UndoManager(lib);
+        for (int i = 0; i < 205; i++) {
+            final int k = i;
+            big.record(new UndoManager.Edit() {
+                public String description() { return "e" + k; }
+                public void undo(MusicLibrary l) { }
+                public void redo(MusicLibrary l) { }
+            });
+        }
+        check(big.undoSize() == 200 && "e204".equals(big.undoName()), "Undo history keeps the newest 200");
+        int count = 0;
+        String last = null;
+        while (big.canUndo()) { last = big.undo(); count++; }
+        check(count == 200 && "e5".equals(last), "Oldest edits were the ones dropped");
     }
 
     private static void testPlaylist() {

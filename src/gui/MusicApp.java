@@ -3,6 +3,7 @@ package gui;
 import app.MusicLibrary;
 import app.Player;
 import app.Storage;
+import app.UndoManager;
 import ds.DoublyLinkedList;
 import gui.Theme.FlatButton;
 import gui.Theme.MediaIcon;
@@ -81,6 +82,7 @@ public class MusicApp extends JFrame {
 
     final MusicLibrary lib = new MusicLibrary();
     final Player player = new Player();
+    final UndoManager undo = new UndoManager(lib);  // two stacks: undo and redo
     private final Storage storage;
     private final SpotifyController spotify;
 
@@ -122,6 +124,8 @@ public class MusicApp extends JFrame {
     private FlatButton repeatBtn;
     private FlatButton playViewBtn, shuffleBtn, reverseBtn, addSongBtn, upBtn, downBtn, removeBtn;
     private FlatButton spotifyBtn;
+    private FlatButton undoBtn, redoBtn;
+    private JMenuItem undoItem, redoItem;
     private JMenu spotifyMenu;
     private JCheckBoxMenuItem spotifyPlaybackItem;
     private JCheckBoxMenuItem repeatItem;
@@ -171,6 +175,7 @@ public class MusicApp extends JFrame {
         refreshPlayer();
         refreshQueue();
         refreshSpotifyUi();
+        refreshUndo();
         clock = new Timer(1000, e -> tick());
         clock.start();
         spotifyCheck = new Timer(3000, e -> {
@@ -335,9 +340,16 @@ public class MusicApp extends JFrame {
         downBtn.addActionListener(e -> moveSelected(1));
         removeBtn = FlatButton.secondary("Remove");
         removeBtn.addActionListener(e -> removeSelectedFromPlaylist());
+        undoBtn = FlatButton.secondary("Undo");
+        undoBtn.addActionListener(e -> doUndo());
+        redoBtn = FlatButton.secondary("Redo");
+        redoBtn.addActionListener(e -> doRedo());
         for (FlatButton b : new FlatButton[]{playViewBtn, shuffleBtn, reverseBtn, addSongBtn, upBtn, downBtn, removeBtn}) {
             actions.add(b);
         }
+        actions.add(Box.createHorizontalStrut(14));
+        actions.add(undoBtn);
+        actions.add(redoBtn);
         header.add(actions, BorderLayout.SOUTH);
         center.add(header, BorderLayout.NORTH);
 
@@ -585,6 +597,13 @@ public class MusicApp extends JFrame {
         file.add(item("Exit", null, this::exitApp));
         mb.add(file);
 
+        JMenu edit = menu("Edit");
+        undoItem = item("Undo", KeyStroke.getKeyStroke(KeyEvent.VK_Z, mod), this::doUndo);
+        redoItem = item("Redo", KeyStroke.getKeyStroke(KeyEvent.VK_Y, mod), this::doRedo);
+        edit.add(undoItem);
+        edit.add(redoItem);
+        mb.add(edit);
+
         JMenu library = menu("Library");
         library.add(item("All Songs", null, () -> selectNavAndShow(null)));
         library.add(item("Add Song...", null, this::addSongDialog));
@@ -670,6 +689,15 @@ public class MusicApp extends JFrame {
             Component f = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
             if (f instanceof JTextComponent) return; // typing a space in a text box
             togglePlay();
+        });
+        int mod = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(
+                KeyStroke.getKeyStroke(KeyEvent.VK_Z, mod | java.awt.event.InputEvent.SHIFT_DOWN_MASK), "redoShift");
+        root.getActionMap().put("redoShift", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                doRedo();
+            }
         });
         bind(root, JComponent.WHEN_IN_FOCUSED_WINDOW, "ESCAPE", "clearSearch", () -> {
             if (!search.getText().isEmpty()) search.setText("");
@@ -1033,7 +1061,9 @@ public class MusicApp extends JFrame {
     private void addSelectedTo(Playlist target) {
         Song[] songs = selectedSongs();
         if (songs.length == 0 || target == null) return;
+        Song[] before = target.snapshot();
         for (Song s : songs) target.add(s);
+        recordEdit(new UndoManager.PlaylistOrderEdit("Add " + plural(songs.length, "song") + " to " + target.getName(), target, before));
         markDirty();
         refreshNav();
         if (target == view) refreshTable(-1);
@@ -1047,7 +1077,9 @@ public class MusicApp extends JFrame {
         int[] positions = new int[rows.length];
         for (int i = 0; i < rows.length; i++) positions[i] = tableModel.getPosition(rows[i]);
         java.util.Arrays.sort(positions);
+        Song[] before = view.snapshot();
         for (int i = positions.length - 1; i >= 0; i--) view.removeAt(positions[i]); // back to front
+        recordEdit(new UndoManager.PlaylistOrderEdit("Remove " + plural(positions.length, "song") + " from " + view.getName(), view, before));
         player.resync();
         markDirty();
         refreshNav();
@@ -1060,7 +1092,9 @@ public class MusicApp extends JFrame {
         int from = tableModel.getPosition(table.getSelectedRow());
         int to = from + delta;
         if (to < 0 || to >= view.size()) return;
+        Song[] before = view.snapshot();
         view.move(from, to);
+        recordEdit(new UndoManager.PlaylistOrderEdit("Move " + view.get(to).getTitle(), view, before));
         player.resync();
         markDirty();
         refreshTable(to);
@@ -1068,7 +1102,9 @@ public class MusicApp extends JFrame {
 
     private void shuffleView() {
         if (view == null || view.size() < 2) return;
+        Song[] before = view.snapshot();
         view.shuffle(new java.util.Random());
+        recordEdit(new UndoManager.PlaylistOrderEdit("Shuffle " + view.getName(), view, before));
         player.resync();
         markDirty();
         refreshTable(-1);
@@ -1077,7 +1113,9 @@ public class MusicApp extends JFrame {
 
     private void reverseView() {
         if (view == null || view.size() < 2) return;
+        Song[] before = view.snapshot();
         view.reverse();
+        recordEdit(new UndoManager.PlaylistOrderEdit("Reverse " + view.getName(), view, before));
         player.resync();
         markDirty();
         refreshTable(-1);
@@ -1088,12 +1126,14 @@ public class MusicApp extends JFrame {
         Song[] songs = selectedSongs();
         if (songs.length == 0) return;
         String what = songs.length == 1 ? "\"" + songs[0].getTitle() + "\"" : songs.length + " songs";
-        if (!confirm("Delete " + what + " from your library and from every playlist?")) return;
+        if (!confirm("Delete " + what + " from your library and from every playlist?\n(You can undo this with Ctrl+Z.)")) return;
+        UndoManager.Edit edit = new UndoManager.DeleteSongsEdit(lib, songs); // remembers playlists first
         for (Song s : songs) {
             lib.removeSong(s.getId());
             if (libraryPlaylist != null) libraryPlaylist.removeSong(s);
             player.forgetSong(s);
         }
+        recordEdit(edit);
         player.resync();
         if (player.getCurrent() == null) playing = false;
         markDirty();
@@ -1133,6 +1173,7 @@ public class MusicApp extends JFrame {
                 }
                 if (secs <= 0) throw new IllegalArgumentException("Length must be more than 0:00.");
                 Song s = lib.addSong(title.getText(), artist.getText(), album.getText(), genre.getText(), secs);
+                recordEdit(new UndoManager.AddSongEdit(s));
                 markDirty();
                 refreshNav();
                 refreshTable(-1);
@@ -1150,6 +1191,7 @@ public class MusicApp extends JFrame {
         if (name == null || name.isBlank()) return null;
         try {
             Playlist p = lib.createPlaylist(name);
+            recordEdit(new UndoManager.CreatePlaylistEdit(p));
             markDirty();
             refreshNav();
             showView(p);
@@ -1165,7 +1207,9 @@ public class MusicApp extends JFrame {
                 JOptionPane.PLAIN_MESSAGE, null, null, p.getName());
         if (name == null || name.isBlank() || name.trim().equals(p.getName())) return;
         try {
-            lib.renamePlaylist(p.getName(), name);
+            String old = p.getName();
+            lib.renamePlaylist(old, name);
+            recordEdit(new UndoManager.RenamePlaylistEdit(p, old));
             markDirty();
             refreshNav();
             if (view == p) refreshHeader();
@@ -1178,6 +1222,7 @@ public class MusicApp extends JFrame {
     private void deletePlaylist(Playlist p) {
         if (!confirm("Delete the playlist \"" + p.getName() + "\"?\n(The songs stay in your library.)")) return;
         lib.deletePlaylist(p.getName());
+        recordEdit(new UndoManager.DeletePlaylistEdit(p));
         player.forgetPlaylist(p);
         markDirty();
         if (view == p) view = null;
@@ -1201,9 +1246,12 @@ public class MusicApp extends JFrame {
                         + "Hash table buckets ...... %d%n"
                         + "Title BST height ........ %d  (balanced would be %d)%n"
                         + "Up Next queue size ...... %d%n"
-                        + "History stack size ...... %d%n",
+                        + "History stack size ...... %d%n"
+                        + "Undo stack size ......... %d%n"
+                        + "Redo stack size ......... %d%n",
                 n, lib.artists().size(), lib.playlistCount(), Song.formatTime(total), lib.spotifySongCount(),
-                lib.hashCapacity(), lib.bstHeight(), balanced, player.getUpNext().size(), player.getHistory().size());
+                lib.hashCapacity(), lib.bstHeight(), balanced, player.getUpNext().size(), player.getHistory().size(),
+                undo.undoSize(), undo.redoSize());
         JTextArea ta = new JTextArea(text);
         ta.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
         ta.setEditable(false);
@@ -1214,6 +1262,7 @@ public class MusicApp extends JFrame {
     private void showShortcuts() {
         String m = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() == java.awt.event.InputEvent.META_DOWN_MASK ? "Cmd" : "Ctrl";
         showInfo("Double-click a song ............ play it\n"
+                + m + "+Z / " + m + "+Y .............. undo / redo\n"
                 + "Space ........................... play / pause\n"
                 + m + "+Right / " + m + "+Left ........ next / previous\n"
                 + m + "+U ............................ add selected to Up Next\n"
@@ -1249,6 +1298,84 @@ public class MusicApp extends JFrame {
         System.exit(0);
     }
 
+    // ----- Undo / Redo -----
+
+    /** Saves a change on the undo stack (called after every change). */
+    void recordEdit(UndoManager.Edit e) {
+        undo.record(e);
+        refreshUndo();
+    }
+
+    private void doUndo() {
+        try {
+            String what = undo.undo();
+            if (what == null) {
+                setStatus("Nothing to undo", false);
+                return;
+            }
+            afterUndoRedo();
+            setStatus("Undid: " + what, false);
+        } catch (IllegalStateException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    private void doRedo() {
+        try {
+            String what = undo.redo();
+            if (what == null) {
+                setStatus("Nothing to redo", false);
+                return;
+            }
+            afterUndoRedo();
+            setStatus("Redid: " + what, false);
+        } catch (IllegalStateException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    /** Makes the screen and the player match the library after an undo or redo. */
+    private void afterUndoRedo() {
+        // The player must never hold songs or playlists that the undo removed
+        if (libraryPlaylist != null) {
+            for (Song s : libraryPlaylist.snapshot()) {
+                if (lib.getSong(s.getId()) != s) libraryPlaylist.removeSong(s);
+            }
+        }
+        player.forgetSongsNotIn(lib);
+        Playlist pp = player.getPlaylist();
+        if (pp != null && pp != libraryPlaylist && lib.getPlaylist(pp.getName()) != pp) player.forgetPlaylist(pp);
+        player.resync();
+        if (player.getCurrent() == null) playing = false;
+        if (view != null && lib.getPlaylist(view.getName()) != view) view = null; // its playlist was removed
+        markDirty();
+        refreshNav();
+        showViewKeepSearch();
+        refreshQueue();
+        refreshPlayer();
+        refreshUndo();
+    }
+
+    private void showViewKeepSearch() {
+        search.setHint(view == null ? "Search titles..." : "Filter this playlist...");
+        refreshTable(-1);
+        selectNav(view);
+    }
+
+    /** Updates the Undo/Redo buttons and menu items with what they would do. */
+    void refreshUndo() {
+        String u = undo.undoName();
+        String r = undo.redoName();
+        undoBtn.setEnabled(u != null);
+        redoBtn.setEnabled(r != null);
+        undoBtn.setToolTipText(u != null ? "Undo: " + u : "Nothing to undo");
+        redoBtn.setToolTipText(r != null ? "Redo: " + r : "Nothing to redo");
+        undoItem.setText(u != null ? "Undo " + u : "Undo");
+        redoItem.setText(r != null ? "Redo " + r : "Redo");
+        undoItem.setEnabled(u != null);
+        redoItem.setEnabled(r != null);
+    }
+
     // ----- right-click menu for songs -----
 
     private JPopupMenu songPopup() {
@@ -1268,7 +1395,9 @@ public class MusicApp extends JFrame {
             Song[] keep = selectedSongs();
             Playlist p = newPlaylist();
             if (p != null) {
+                Song[] before = p.snapshot();
                 for (Song s : keep) p.add(s);
+                recordEdit(new UndoManager.PlaylistOrderEdit("Add " + plural(keep.length, "song") + " to " + p.getName(), p, before));
                 libraryChanged();
                 refreshTable(-1);
             }

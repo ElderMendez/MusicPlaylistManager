@@ -1,5 +1,6 @@
 package gui;
 
+import app.UndoManager;
 import model.Playlist;
 import model.Song;
 import spotify.SpotifyAuth;
@@ -358,16 +359,24 @@ class SpotifyController {
             app.showInfo("\"" + name + "\" has no songs that can be imported.");
             return;
         }
+        UndoManager.CompositeEdit edit = new UndoManager.CompositeEdit("Import " + name);
         Playlist target = app.lib.getPlaylist(name);
         if (target != null) {
             if (!app.confirm("You already have a playlist called \"" + target.getName() + "\".\nAdd these songs to it?")) return;
         } else {
             target = app.lib.createPlaylist(name);
+            edit.add(new UndoManager.CreatePlaylistEdit(target));
         }
+        Song[] order = target.snapshot();
         int before = app.lib.songCount();
         for (SpotifyTrack t : tracks) {
-            target.add(app.lib.addOrGetSpotifyTrack(t.uri, t.name, t.artist, t.album, t.durationSeconds));
+            boolean isNew = app.lib.getSongBySpotifyUri(t.uri) == null;
+            Song s = app.lib.addOrGetSpotifyTrack(t.uri, t.name, t.artist, t.album, t.durationSeconds);
+            if (isNew) edit.add(new UndoManager.AddSongEdit(s));
+            target.add(s);
         }
+        edit.add(new UndoManager.PlaylistOrderEdit("Import " + name, target, order));
+        app.recordEdit(edit);
         app.libraryChanged();
         app.setStatus("Imported " + tracks.size() + " songs into " + target.getName()
                 + " (" + (app.lib.songCount() - before) + " new)", false);
@@ -457,10 +466,18 @@ class SpotifyController {
             }
             Object t = target.getSelectedItem();
             Playlist pl = t instanceof Playlist ? (Playlist) t : null;
+            if (pl != null && app.lib.getPlaylist(pl.getName()) != pl) pl = null; // deleted since the dialog opened
+            UndoManager.CompositeEdit edit = new UndoManager.CompositeEdit(
+                    "Add " + picked.size() + " Spotify song" + (picked.size() == 1 ? "" : "s"));
+            Song[] order = pl != null ? pl.snapshot() : null;
             for (SpotifyTrack tr : picked) {
+                boolean isNew = app.lib.getSongBySpotifyUri(tr.uri) == null;
                 Song s = app.lib.addOrGetSpotifyTrack(tr.uri, tr.name, tr.artist, tr.album, tr.durationSeconds);
+                if (isNew) edit.add(new UndoManager.AddSongEdit(s));
                 if (pl != null) pl.add(s);
             }
+            if (pl != null) edit.add(new UndoManager.PlaylistOrderEdit("Add to " + pl.getName(), pl, order));
+            if (!edit.isEmpty()) app.recordEdit(edit);
             app.libraryChanged();
             list.repaint();
             info.setText("Added " + picked.size() + (pl != null ? " to " + pl.getName() : " to your library"));
@@ -489,7 +506,9 @@ class SpotifyController {
                     int r = JOptionPane.showConfirmDialog(app, p, "Link to Spotify", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
                     if (r != JOptionPane.OK_OPTION || list.getSelectedValue() == null) return;
                     try {
+                        UndoManager.Edit edit = new UndoManager.LinkSpotifyEdit(s, list.getSelectedValue().uri);
                         app.lib.linkToSpotify(s, list.getSelectedValue().uri);
+                        app.recordEdit(edit);
                         app.libraryChanged();
                         app.setStatus("Linked " + s.getTitle() + " to Spotify", false);
                     } catch (IllegalArgumentException e) {
