@@ -14,7 +14,7 @@ import java.nio.file.Path;
 /**
  * Saves and loads the library and playlists as CSV files so data survives between runs.
  *
- *   library.csv   : id,title,artist,album,genre,seconds
+ *   library.csv   : id,title,artist,album,genre,duration[,spotify_uri]
  *   playlists.csv : playlist,songId   (rows appear in playlist order)
  */
 public class Storage {
@@ -44,8 +44,15 @@ public class Storage {
                     if (line.isBlank()) continue;
                     try {
                         String[] f = parseCsvLine(line);
-                        if (f.length != 6) throw new IllegalArgumentException("expected 6 fields, found " + f.length);
-                        Song s = new Song(Integer.parseInt(f[0].trim()), f[1], f[2], f[3], f[4], Song.parseTime(f[5]));
+                        // 6 fields = older files, 7th field = optional Spotify link
+                        if (f.length != 6 && f.length != 7) {
+                            throw new IllegalArgumentException("expected 6 or 7 fields, found " + f.length);
+                        }
+                        String uri = f.length == 7 ? f[6].trim() : null;
+                        if (uri != null && !uri.isEmpty() && !uri.startsWith("spotify:track:")) {
+                            throw new IllegalArgumentException("bad Spotify link " + uri);
+                        }
+                        Song s = new Song(Integer.parseInt(f[0].trim()), f[1], f[2], f[3], f[4], Song.parseTime(f[5]), uri);
                         lib.addExistingSong(s);
                     } catch (RuntimeException e) {
                         warnings.addLast("library.csv line " + lineNo + " skipped: " + e.getMessage());
@@ -85,14 +92,15 @@ public class Storage {
     public void save(MusicLibrary lib) throws IOException {
         Files.createDirectories(libraryFile.getParent());
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(libraryFile, StandardCharsets.UTF_8))) {
-            out.println("id,title,artist,album,genre,duration");
+            out.println("id,title,artist,album,genre,duration,spotify_uri");
             DoublyLinkedList<Song> songs = lib.allSongsSorted();
             // Save in id order so the file is easy to read
             Song[] arr = songs.toArray(new Song[0]);
             java.util.Arrays.sort(arr, (a, b) -> Integer.compare(a.getId(), b.getId()));
             for (Song s : arr) {
                 out.println(s.getId() + "," + csv(s.getTitle()) + "," + csv(s.getArtist()) + ","
-                        + csv(s.getAlbum()) + "," + csv(s.getGenre()) + "," + Song.formatTime(s.getDurationSeconds()));
+                        + csv(s.getAlbum()) + "," + csv(s.getGenre()) + "," + Song.formatTime(s.getDurationSeconds())
+                        + "," + (s.isOnSpotify() ? s.getSpotifyUri() : ""));
             }
         }
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(playlistFile, StandardCharsets.UTF_8))) {

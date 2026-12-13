@@ -9,8 +9,14 @@ public class Song {
     private final String album;
     private final String genre;
     private final int durationSeconds;
+    private String spotifyUri; // like spotify:track:..., or null if not linked to Spotify
 
     public Song(int id, String title, String artist, String album, String genre, int durationSeconds) {
+        this(id, title, artist, album, genre, durationSeconds, null);
+    }
+
+    public Song(int id, String title, String artist, String album, String genre, int durationSeconds,
+                String spotifyUri) {
         if (title == null || title.isBlank()) throw new IllegalArgumentException("Title is required");
         if (artist == null || artist.isBlank()) throw new IllegalArgumentException("Artist is required");
         if (durationSeconds <= 0) throw new IllegalArgumentException("Duration must be positive");
@@ -20,6 +26,7 @@ public class Song {
         this.album = album == null ? "" : album.trim();
         this.genre = genre == null ? "" : genre.trim();
         this.durationSeconds = durationSeconds;
+        this.spotifyUri = (spotifyUri == null || spotifyUri.isBlank()) ? null : spotifyUri.trim();
     }
 
     public int getId() { return id; }
@@ -28,6 +35,13 @@ public class Song {
     public String getAlbum() { return album; }
     public String getGenre() { return genre; }
     public int getDurationSeconds() { return durationSeconds; }
+    public String getSpotifyUri() { return spotifyUri; }
+    public boolean isOnSpotify() { return spotifyUri != null; }
+
+    /** Only MusicLibrary should call this, so its Spotify index stays correct. */
+    public void setSpotifyUri(String uri) {
+        this.spotifyUri = (uri == null || uri.isBlank()) ? null : uri.trim();
+    }
 
     /** Formats seconds as m:ss (or h:mm:ss for long totals). */
     public static String formatTime(int totalSeconds) {

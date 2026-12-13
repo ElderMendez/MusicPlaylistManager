@@ -4,3 +4,7 @@ out/
 *.iml
 .vscode/
 .DS_Store
+
+# Spotify login and app settings (private!)
+data/spotify.properties
+data/spotify_token.properties

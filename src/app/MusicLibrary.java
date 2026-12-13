@@ -12,6 +12,7 @@ import model.Song;
  *   - songsByArtist (HashTable -> DoublyLinkedList) : all songs by an artist
  *   - songsByTitle  (BST)        : alphabetical listing + prefix search
  *   - playlists     (HashTable)  : find a playlist by name (case-insensitive)
+ *   - songsBySpotifyUri (HashTable) : avoids importing the same Spotify track twice
  */
 public class MusicLibrary {
 
@@ -19,15 +20,47 @@ public class MusicLibrary {
     private final HashTable<String, DoublyLinkedList<Song>> songsByArtist = new HashTable<>();
     private final SongBST songsByTitle = new SongBST();
     private final HashTable<String, Playlist> playlists = new HashTable<>();
+    private final HashTable<String, Song> songsBySpotifyUri = new HashTable<>();
     private int nextId = 1;
 
     // ===================== Songs =====================
 
     /** Creates a new song with the next free id and adds it to every index. */
     public Song addSong(String title, String artist, String album, String genre, int durationSeconds) {
-        Song s = new Song(nextId, title, artist, album, genre, durationSeconds);
+        return addSong(title, artist, album, genre, durationSeconds, null);
+    }
+
+    /** Same as above, but linked to a Spotify track (spotifyUri may be null). */
+    public Song addSong(String title, String artist, String album, String genre, int durationSeconds,
+                        String spotifyUri) {
+        Song s = new Song(nextId, title, artist, album, genre, durationSeconds, spotifyUri);
         addExistingSong(s);
         return s;
+    }
+
+    /**
+     * Adds a Spotify track to the library, or returns the song already linked to it.
+     * Imported songs use the genre "Spotify" because Spotify doesn't give a genre per track.
+     */
+    public Song addOrGetSpotifyTrack(String uri, String title, String artist, String album, int durationSeconds) {
+        Song existing = songsBySpotifyUri.get(uri);
+        if (existing != null) return existing;
+        return addSong(title, artist, album, "Spotify", durationSeconds, uri);
+    }
+
+    /** Links an existing library song to a Spotify track (or unlinks it if uri is null). */
+    public void linkToSpotify(Song s, String uri) {
+        Song other = uri == null ? null : songsBySpotifyUri.get(uri);
+        if (other != null && !other.equals(s)) {
+            throw new IllegalArgumentException("That Spotify track is already linked to " + other);
+        }
+        if (s.isOnSpotify()) songsBySpotifyUri.remove(s.getSpotifyUri());
+        s.setSpotifyUri(uri);
+        if (s.isOnSpotify()) songsBySpotifyUri.put(s.getSpotifyUri(), s);
+    }
+
+    public Song getSongBySpotifyUri(String uri) {
+        return songsBySpotifyUri.get(uri);
     }
 
     /** Adds a song that already has an id (used when loading from a file). */
@@ -35,6 +68,10 @@ public class MusicLibrary {
         if (songsById.containsKey(s.getId())) {
             throw new IllegalArgumentException("Duplicate song id " + s.getId());
         }
+        if (s.isOnSpotify() && songsBySpotifyUri.containsKey(s.getSpotifyUri())) {
+            throw new IllegalArgumentException("Spotify track already in library: " + s.getSpotifyUri());
+        }
+        if (s.isOnSpotify()) songsBySpotifyUri.put(s.getSpotifyUri(), s);
         songsById.put(s.getId(), s);
         String artistKey = s.getArtist().toLowerCase();
         DoublyLinkedList<Song> list = songsByArtist.get(artistKey);
@@ -58,6 +95,7 @@ public class MusicLibrary {
             if (list.isEmpty()) songsByArtist.remove(artistKey);
         }
         songsByTitle.remove(s);
+        if (s.isOnSpotify()) songsBySpotifyUri.remove(s.getSpotifyUri());
         for (Playlist p : playlists.values()) {
             p.removeSong(s);
         }
@@ -88,6 +126,10 @@ public class MusicLibrary {
             if (!list.isEmpty()) out.addLast(list.get(0).getArtist());
         }
         return out;
+    }
+
+    public int spotifySongCount() {
+        return songsBySpotifyUri.size();
     }
 
     public int songCount() {
