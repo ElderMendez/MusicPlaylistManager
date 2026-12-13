@@ -60,9 +60,13 @@ class SpotifyController {
     private volatile long lastCommandAt;
     private final java.util.concurrent.atomic.AtomicBoolean polling = new java.util.concurrent.atomic.AtomicBoolean();
 
-    SpotifyController(MusicApp app, SpotifyClient client) {
+    private final java.nio.file.Path logFile;
+    private String lastPollError;
+
+    SpotifyController(MusicApp app, SpotifyClient client, java.nio.file.Path dataDir) {
         this.app = app;
         this.client = client;
+        this.logFile = dataDir.resolve("spotify.log");
         this.playbackOn = client.getAuth().isLoggedIn();
     }
 
@@ -113,6 +117,7 @@ class SpotifyController {
                     client.pause(); // don't keep playing the previous song
                     status("\"" + s.getTitle() + "\" isn't linked to Spotify (right-click it to link)", false);
                 } else {
+                    log("Play " + s.getTitle() + " (" + s.getSpotifyUri() + ")");
                     String device = client.play(s.getSpotifyUri());
                     status(device != null ? "Playing on " + device : "Playing on Spotify", false);
                 }
@@ -150,12 +155,17 @@ class SpotifyController {
         playbackThread.submit(() -> {
             try {
                 SpotifyClient.PlaybackState st = client.playbackState();
+                lastPollError = null;
                 SwingUtilities.invokeLater(() -> {
                     boolean stale = seq != commandSeq || System.currentTimeMillis() - lastCommandAt < 2500;
+                    log("Spotify says: " + st + (stale ? "  (ignored: just sent a command)" : ""));
                     if (!stale) app.spotifySync(st);
                 });
-            } catch (SpotifyException ignored) {
-                // a missed check is fine; the next one will try again
+            } catch (SpotifyException e) {
+                // A missed check is fine (the next one tries again), but say so once
+                log("Status check failed: " + e.getMessage());
+                if (!e.getMessage().equals(lastPollError)) status("Spotify status check failed: " + e.getMessage(), true);
+                lastPollError = e.getMessage();
             } finally {
                 polling.set(false);
             }
@@ -175,6 +185,24 @@ class SpotifyController {
         }
         app.refreshSpotifyUi();
         app.setStatus("Play through Spotify: " + (on ? "on" : "off"), false);
+    }
+
+    /**
+     * Writes a line to data/spotify.log so problems with following Spotify can be figured out.
+     * The file is never committed to git, and it's cleared when it gets big.
+     */
+    synchronized void log(String line) {
+        try {
+            if (java.nio.file.Files.exists(logFile) && java.nio.file.Files.size(logFile) > 300_000) {
+                java.nio.file.Files.delete(logFile);
+            }
+            String stamp = java.time.LocalTime.now().withNano(0).toString();
+            java.nio.file.Files.writeString(logFile, stamp + "  " + line + System.lineSeparator(),
+                    java.nio.charset.StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (java.io.IOException ignored) {
+            // logging must never break the app
+        }
     }
 
     private void status(String msg, boolean error) {

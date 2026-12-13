@@ -60,12 +60,24 @@ public class SpotifyClient {
         public final boolean isPlaying;   // false = paused
         public final long progressMs;
         public final String uri;          // track Spotify has loaded, or null
+        public final long durationMs;     // that track's real length (0 if unknown)
 
         public PlaybackState(boolean active, boolean isPlaying, long progressMs, String uri) {
+            this(active, isPlaying, progressMs, uri, 0);
+        }
+
+        public PlaybackState(boolean active, boolean isPlaying, long progressMs, String uri, long durationMs) {
             this.active = active;
             this.isPlaying = isPlaying;
             this.progressMs = progressMs;
             this.uri = uri;
+            this.durationMs = durationMs;
+        }
+
+        @Override
+        public String toString() {
+            if (!active) return "nothing playing";
+            return (isPlaying ? "playing " : "paused ") + uri + " at " + progressMs / 1000 + "s of " + durationMs / 1000 + "s";
         }
     }
 
@@ -187,8 +199,9 @@ public class SpotifyClient {
     public PlaybackState playbackState() throws SpotifyException {
         Object res = send("GET", "/me/player", null);
         if (res == null) return new PlaybackState(false, false, 0, null); // 204 = no active playback
+        Map<String, Object> item = Json.obj(res, "item");
         return new PlaybackState(true, Json.bool(res, "is_playing"), Json.num(res, "progress_ms", 0),
-                Json.str(Json.obj(res, "item"), "uri"));
+                Json.str(item, "uri"), Json.num(item, "duration_ms", 0));
     }
 
     public void pause() throws SpotifyException {

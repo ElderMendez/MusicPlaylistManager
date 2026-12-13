@@ -8,3 +8,4 @@ out/
 # Spotify login and app settings (private!)
 data/spotify.properties
 data/spotify_token.properties
+data/spotify.log

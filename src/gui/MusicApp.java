@@ -92,6 +92,7 @@ public class MusicApp extends JFrame {
     // Following Spotify (only used when the current song plays through Spotify):
     private boolean spotifyConfirmed;  // Spotify has reported it's playing our song
     private int lastSpotifyProgress;   // seconds, from Spotify's last report
+    private int spotifyLength;         // real length of the track on Spotify (seconds), 0 = unknown
     private boolean spotifyDetached;   // someone picked a different song in the Spotify app
     private boolean navUpdating;
 
@@ -144,7 +145,7 @@ public class MusicApp extends JFrame {
         } catch (IOException e) {
             loadError = e.getMessage();
         }
-        spotify = new SpotifyController(this, new SpotifyClient(new SpotifyAuth(dataDir)));
+        spotify = new SpotifyController(this, new SpotifyClient(new SpotifyAuth(dataDir)), dataDir);
 
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
@@ -808,9 +809,11 @@ public class MusicApp extends JFrame {
             String from = player.getPlaylist() != null && player.getPlaylist().size() > 0
                     && player.getPlaylist().getSongs().indexOf(s) >= 0 ? "   ·   " + player.getPlaylist().getName() : "";
             npArtist.setText(s.getArtist() + from);
-            timeLeft.setText(Song.formatTime(elapsed));
-            timeRight.setText(Song.formatTime(s.getDurationSeconds()));
-            progress.setFraction(elapsed / (double) s.getDurationSeconds());
+            int dur = spotifyLength > 0 ? spotifyLength : s.getDurationSeconds();
+            int shown = Math.min(elapsed, dur);
+            timeLeft.setText(Song.formatTime(shown));
+            timeRight.setText(Song.formatTime(dur));
+            progress.setFraction(shown / (double) dur);
         }
         playBtn.setIcon(playing ? pauseIcon : playIcon);
         table.repaint();
@@ -905,6 +908,7 @@ public class MusicApp extends JFrame {
     private void resetSpotifyFollow() {
         spotifyConfirmed = false;
         lastSpotifyProgress = 0;
+        spotifyLength = 0;
         spotifyDetached = false;
     }
 
@@ -939,7 +943,7 @@ public class MusicApp extends JFrame {
         Song s = player.getCurrent();
         if (!playing || s == null) return;
         elapsed++;
-        int dur = s.getDurationSeconds();
+        int dur = spotifyLength > 0 ? spotifyLength : s.getDurationSeconds();
         // With Spotify, wait for Spotify to say the song ended (spotifySync), because
         // its clock is the real one. The +8 is a backup in case Spotify stops answering.
         boolean followSpotify = spotify.isPlaybackOn() && s.isOnSpotify();
@@ -960,15 +964,19 @@ public class MusicApp extends JFrame {
     void spotifySync(SpotifyClient.PlaybackState st) {
         Song cur = player.getCurrent();
         if (cur == null || !cur.isOnSpotify() || !spotify.isPlaybackOn() || spotifyDetached) return;
-        int dur = cur.getDurationSeconds();
-        boolean wasNearEnd = spotifyConfirmed && lastSpotifyProgress >= dur - 12;
         boolean sameSong = st != null && st.active && cur.getSpotifyUri().equals(st.uri);
+        // Use Spotify's real track length: the length saved in our library can be a little off
+        if (sameSong && st.durationMs > 0) spotifyLength = (int) Math.round(st.durationMs / 1000.0);
+        int dur = spotifyLength > 0 ? spotifyLength : cur.getDurationSeconds();
+        boolean wasNearEnd = spotifyConfirmed && lastSpotifyProgress >= dur - 12;
 
         if (sameSong) {
             int prog = (int) (st.progressMs / 1000);
             boolean stoppedAtEnd = !st.isPlaying && (prog <= 1 || prog >= dur - 2);
-            if (wasNearEnd && stoppedAtEnd) {
-                next(); // Spotify finished the song and stopped
+            boolean startedOver = st.isPlaying && prog + 10 < lastSpotifyProgress; // Spotify's Repeat looped it
+            if (wasNearEnd && (stoppedAtEnd || startedOver)) {
+                spotify.log("Song ended on Spotify -> Next");
+                next();
                 return;
             }
             spotifyConfirmed = true;
@@ -980,9 +988,11 @@ public class MusicApp extends JFrame {
         }
         if (!spotifyConfirmed) return; // Spotify hasn't started our song yet
         if (wasNearEnd) {
+            spotify.log("Spotify moved on after our song ended -> Next");
             next(); // our song ended and Spotify moved on (or stopped)
             return;
         }
+        spotify.log("Spotify switched to something else mid-song -> stepping aside");
         // Someone chose something else in the Spotify app: stop following until Play is pressed here
         spotifyDetached = true;
         playing = false;

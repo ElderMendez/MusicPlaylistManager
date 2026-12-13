@@ -1,25 +1,256 @@
-id,title,artist,album,genre,duration
-1,Bohemian Rhapsody,Queen,A Night at the Opera,Rock,5:55
-2,Don't Stop Me Now,Queen,Jazz,Rock,3:29
-3,Blinding Lights,The Weeknd,After Hours,Synth-pop,3:20
-4,Save Your Tears,The Weeknd,After Hours,Synth-pop,3:35
-5,Levitating,Dua Lipa,Future Nostalgia,Pop,3:23
-6,Don't Start Now,Dua Lipa,Future Nostalgia,Pop,3:03
-7,HUMBLE.,Kendrick Lamar,DAMN.,Hip-hop,2:57
-8,Alright,Kendrick Lamar,To Pimp a Butterfly,Hip-hop,3:39
-9,Smells Like Teen Spirit,Nirvana,Nevermind,Grunge,5:01
-10,Come as You Are,Nirvana,Nevermind,Grunge,3:39
-11,Billie Jean,Michael Jackson,Thriller,Pop,4:54
-12,Beat It,Michael Jackson,Thriller,Pop,4:18
-13,Despacito,Luis Fonsi,Vida,Reggaeton,3:48
-14,Tití Me Preguntó,Bad Bunny,Un Verano Sin Ti,Reggaeton,4:03
-15,Callaita,Bad Bunny,Oasis,Reggaeton,4:11
-16,Hotel California,Eagles,Hotel California,Rock,6:30
-17,Lose Yourself,Eminem,8 Mile,Hip-hop,5:26
-18,Shape of You,Ed Sheeran,÷,Pop,3:53
-19,Perfect,Ed Sheeran,÷,Pop,4:23
-20,Clair de Lune,Claude Debussy,Suite bergamasque,Classical,5:03
-21,Take Five,Dave Brubeck Quartet,Time Out,Jazz,5:24
-22,So What,Miles Davis,Kind of Blue,Jazz,9:22
-23,"Hello, Goodbye",The Beatles,Magical Mystery Tour,Rock,3:28
-24,Here Comes the Sun,The Beatles,Abbey Road,Rock,3:05
+id,title,artist,album,genre,duration,spotify_uri
+1,Bohemian Rhapsody,Queen,A Night at the Opera,Rock,5:55,
+2,Don't Stop Me Now,Queen,Jazz,Rock,3:29,
+3,Blinding Lights,The Weeknd,After Hours,Synth-pop,3:20,
+4,Save Your Tears,The Weeknd,After Hours,Synth-pop,3:35,
+5,Levitating,Dua Lipa,Future Nostalgia,Pop,3:23,
+6,Don't Start Now,Dua Lipa,Future Nostalgia,Pop,3:03,
+7,HUMBLE.,Kendrick Lamar,DAMN.,Hip-hop,2:57,
+8,Alright,Kendrick Lamar,To Pimp a Butterfly,Hip-hop,3:39,
+9,Smells Like Teen Spirit,Nirvana,Nevermind,Grunge,5:01,
+10,Come as You Are,Nirvana,Nevermind,Grunge,3:39,
+11,Billie Jean,Michael Jackson,Thriller,Pop,4:54,
+12,Beat It,Michael Jackson,Thriller,Pop,4:18,
+13,Despacito,Luis Fonsi,Vida,Reggaeton,3:48,
+14,Tití Me Preguntó,Bad Bunny,Un Verano Sin Ti,Reggaeton,4:03,
+15,Callaita,Bad Bunny,Oasis,Reggaeton,4:11,
+16,Hotel California,Eagles,Hotel California,Rock,6:30,
+17,Lose Yourself,Eminem,8 Mile,Hip-hop,5:26,
+18,Shape of You,Ed Sheeran,÷,Pop,3:53,
+19,Perfect,Ed Sheeran,÷,Pop,4:23,
+20,Clair de Lune,Claude Debussy,Suite bergamasque,Classical,5:03,
+21,Take Five,Dave Brubeck Quartet,Time Out,Jazz,5:24,
+22,So What,Miles Davis,Kind of Blue,Jazz,9:22,
+23,"Hello, Goodbye",The Beatles,Magical Mystery Tour,Rock,3:28,
+24,Here Comes the Sun,The Beatles,Abbey Road,Rock,3:05,
+25,Your face,Wisp,Your face,Spotify,3:47,spotify:track:7ne2hzW4jaU5tacaCI4kJH
+26,Change (In the House of Flies),Deftones,White Pony,Spotify,5:00,spotify:track:51c94ac31swyDQj9B3Lzs3
+27,scars,Novulent,scars,Spotify,1:35,spotify:track:016z46SJwcRosW9Xb8JKmF
+28,See you soon,Wisp,See you soon,Spotify,3:38,spotify:track:1seLWPX7HzMY1FZ4lrGXuD
+29,Pandora,Wisp,Pandora,Spotify,4:21,spotify:track:3SBhQh5X7tO8ejCMUdjSRu
+30,Enough for you,Wisp,Enough for you,Spotify,3:06,spotify:track:7CYPzawmBUJUN3tDGhQh1I
+31,icantbelieveiletyougetaway,aldn,icantbelieveiletyougetaway,Spotify,2:16,spotify:track:2F4vgXgGEZPCnBNBfqXhmH
+32,My Own Summer (Shove It),Deftones,Around the Fur,Spotify,3:35,spotify:track:1158ckiB5S4cpsdYHDB9IF
+33,Be Quiet and Drive (Far Away),Deftones,Around the Fur,Spotify,5:00,spotify:track:4Uiw0Sl9yskBaC6P4DcdVD
+34,Sextape,Deftones,Diamond Eyes,Spotify,4:02,spotify:track:1EryAkZ0VHstC6haIxVBiE
+35,Cherry Waves,Deftones,Saturday Night Wrist,Spotify,5:18,spotify:track:70L6nHORQsblY813yNqUR3
+36,Please Please Please Let Me Get What I Want - 2005 Remaster,Deftones,B-Sides & Rarities,Spotify,2:04,spotify:track:42gzADgUU7e2yu5Qn8WfeC
+37,Mascara,Deftones,Around the Fur,Spotify,3:45,spotify:track:4cLdpErILMO8Db8pQVAVcZ
+38,Rosemary,Deftones,Koi No Yokan,Spotify,6:53,spotify:track:4FEr6dIdH6EqLKR0jB560J
+39,hypoxia,msliterate,beautiful apocalypse,Spotify,5:45,spotify:track:4wNAeXKtkYleBwvHfcpuHe
+40,fame,msliterate,beautiful apocalypse,Spotify,3:34,spotify:track:1XDrmY1RBcZz6yelQdOpVe
+41,narcissistic,msliterate,beautiful apocalypse,Spotify,4:05,spotify:track:4SZIcIgpKm4RnQaTCvKPGL
+42,Engine No. 9,Deftones,Adrenaline,Spotify,3:25,spotify:track:5vVKkF3xih38Vcoo4HgAo8
+43,Once then we'll be free,Wisp,Once then we'll be free,Spotify,3:24,spotify:track:654f3RV4IZdpvH189db8mQ
+44,Mein,Deftones,Saturday Night Wrist,Spotify,3:58,spotify:track:7vfUhnW7qDtkFId4GJnvtA
+45,bury,bloomrot,bury,Spotify,3:13,spotify:track:4VpRad28oCFqKv4p69uVWv
+46,sunset,bloomrot,sunset,Spotify,3:06,spotify:track:2nD9LN7dZdIoacOBE1eDo9
+47,Yellow,Wisp,Yellow,Spotify,4:28,spotify:track:6LCMIrcOxFKMAmccaK7biI
+48,Your face,Wisp,Pandora,Spotify,3:50,spotify:track:2VtXANhW6YpAzsMDQCFkAv
+49,"You're Not Gone, You're Just Dead!",VIOLENT VIRA,"You're Not Gone, You're Just Dead!",Spotify,2:55,spotify:track:4MRkRft79thIgsiTrEcTWF
+50,I Don't Care,VIOLENT VIRA,I Don't Care,Spotify,3:01,spotify:track:3RzYbj6Rr6mSJCar4Ua86F
+51,snarky,quannnic,kenopsia,Spotify,4:05,spotify:track:1PSKMHBHkR0nbxMWNauF9r
+52,Burn Me With A Bible,VIOLENT VIRA,Lover Of A Ghost,Spotify,4:05,spotify:track:3Pur5ZFRlDmKhg67Y7i6Op
+53,Darkness,SWEET SPINE,Darkness,Spotify,3:49,spotify:track:4WvX69qstX6F3rOHfpTymz
+54,time stands still,SWEET SPINE,time stands still,Spotify,3:21,spotify:track:4D8mSQDgTZCux7iHPZEZ1H
+55,Babylon...,Loathe,The Cold Sun,Spotify,4:17,spotify:track:08on2wzs5D8ccY4oRrMR7G
+56,Anathema,SWEET SPINE,Anathema,Spotify,2:52,spotify:track:41TfSTOhL1oueMH1JqW4sU
+57,888,SWEET SPINE,888,Spotify,3:35,spotify:track:4He8osOTt4dzl3HTHcjP43
+58,You Promised,VIOLENT VIRA,Lover Of A Ghost,Spotify,3:34,spotify:track:0Zm281FNumxgHMe9CVlf5A
+59,tower of memories,ivri,the theory of you,Spotify,3:29,spotify:track:3KZTPBbTMFLNbfoQoxEpXn
+60,Hold Onto Me,Amira Elfeky,Hold Onto Me,Spotify,3:09,spotify:track:1bpiC1yM4P1O6LFjRRdk3A
+61,Secrets,Amira Elfeky,Skin to Skin,Spotify,3:11,spotify:track:2iiBRLeAWVr20kf1XN4zZu
+62,loser :(,ivri,loser :(,Spotify,1:58,spotify:track:6mvseEofkXVqGxyqpAXDpY
+63,My Game,Lysithea,My Game,Spotify,3:56,spotify:track:54A5uqOpoSfcwTu0p3Sp4i
+64,Will You Love Me When I’m Dead,Amira Elfeky,Will You Love Me When I’m Dead,Spotify,3:14,spotify:track:4z4JQxp5ddY3Z8ETnaPPAK
+65,Lolita,VIOLENT VIRA,Lolita,Spotify,2:36,spotify:track:63L4Sbljg41yzh48WfBSlL
+66,Lil Crush,VIOLENT VIRA,Lover Of A Ghost,Spotify,3:01,spotify:track:6CBZ7e4CQyPucgTfxveg7x
+67,S.E.X. Narcissist,VIOLENT VIRA,Lover Of A Ghost,Spotify,3:41,spotify:track:6wC9CR5Dwbn9G6yo6PK1RP
+68,Frailty,VIOLENT VIRA,Till' Death Was Never Enough,Spotify,2:57,spotify:track:7AVHZALiAVUuYzcQ2lTZ5q
+69,Indie,VIOLENT VIRA,Lover Of A Ghost,Spotify,2:55,spotify:track:0URBL54h1GTCBg6Y7Jj3HG
+70,Amphetamines (use me),VIOLENT VIRA,Till' Death Was Never Enough,Spotify,3:10,spotify:track:7cPP3G2wtKErS3MRoXEs5z
+71,Blood on the Sheets,VIOLENT VIRA,Blood on the Sheets,Spotify,3:50,spotify:track:7pCoALlwKHdGFfnkpgH0A1
+72,Saccharine,VIOLENT VIRA,Lover Of A Ghost,Spotify,3:12,spotify:track:3J65NAYTuI4Bijum16hRTz
+73,You Wanted More,VIOLENT VIRA,You Wanted More,Spotify,3:04,spotify:track:05H9k8bBzPaqHyvwj9wsH0
+74,Common Decency,VIOLENT VIRA,Common Decency,Spotify,4:04,spotify:track:4sNoaoIWCpBWj3y8UpAaej
+75,Missing Posters,VIOLENT VIRA,Lover Of A Ghost,Spotify,2:53,spotify:track:2vi4H9Vxel6bj6MrE8CqJf
+76,Collar of Truth,VIOLENT VIRA,Till' Death Was Never Enough,Spotify,3:07,spotify:track:4SRg7qyvHtjCkne5xQWxJm
+77,Common Decency,VIOLENT VIRA,Lover Of A Ghost,Spotify,4:04,spotify:track:18G247pWqTuxmHbeSImB6T
+78,"You're Not Gone, You're Just Dead!",VIOLENT VIRA,Till' Death Was Never Enough,Spotify,2:55,spotify:track:0yN0XNcTaRpvIcEkyv5Uay
+79,Trap Nest,VIOLENT VIRA,Lover Of A Ghost,Spotify,4:00,spotify:track:1sudHlSnZ22l77slLmCPZ5
+80,Take Me Under,Amira Elfeky,Surrender,Spotify,3:08,spotify:track:3WlOVVddWQFhP8mYYuYDQe
+81,Kimdracula,Deftones,Saturday Night Wrist,Spotify,3:14,spotify:track:4m8wPzkI1y0sUdqEh4A7fq
+82,in my blood,SWEET SPINE,break//neck,Spotify,3:29,spotify:track:4C3by6hWHSAtfyGQ0YIUkJ
+83,wither,nixxiu,wither,Spotify,2:28,spotify:track:5HgY7h5YE0BntFp336BcCL
+84,i'll die before i see u again,nixxiu,i'll die before i see u again,Spotify,3:52,spotify:track:3swMNJZLpaypR919kuPCJ7
+85,tell me,"wenszy, mymy",tell me,Spotify,3:01,spotify:track:0PDHwlcKPeSNYbzDuAhqfU
+86,drift awake,"msliterate, Ant from SevVven",trepidation,Spotify,3:31,spotify:track:17Bnbzcjudk912OqGKJqvN
+87,Death of Me,Amira Elfeky,Death of Me,Spotify,3:12,spotify:track:1CLDmYcnUY26vloEbaWJyI
+88,(Re)-Extract,"Split Chain, Softcult",(Re)-Extract,Spotify,3:02,spotify:track:3dP3PfCwcvmzJlI6NUZurb
+89,Chalk,Split Chain,Chalk,Spotify,2:29,spotify:track:4G1J7L8balUDpS7eWurZVs
+90,don't you feel strange?,Misfire SD,don't you feel strange?,Spotify,3:50,spotify:track:3zlZtPA1KtzLGeLIrBOSja
+91,evil lair,ivri,the theory of you,Spotify,2:09,spotify:track:3nOwUyy3Nr36wNNCJdMSPa
+92,After dark,Wisp,If Not Winter,Spotify,2:56,spotify:track:2iKuTO1BbGdEbZVXFJwHYs
+93,Waiting outside a Hospital,VIOLENT VIRA,Till' Death Was Never Enough,Spotify,3:23,spotify:track:6jnzPR6zv2WsJ4wFidtUmS
+94,poison,SWEET SPINE,break//neck,Spotify,4:00,spotify:track:2e6iveeepkFWdbXLAsZKbH
+95,Fragments Of You,Roving,Spindrift,Spotify,4:40,spotify:track:7kIOmO89rN1XiUaahQgERF
+96,Tonight (demo),Amira Elfeky,Tonight (demo),Spotify,3:15,spotify:track:6p5duPGjAdVYLq2kOGXYUD
+97,ASPHYXIA,"wenszy, Beth",ASPHYXIA,Spotify,3:21,spotify:track:6hBfutx4y2bPkPXt7CIH9Q
+98,In My Room,Julia Wolf,In My Room,Spotify,2:44,spotify:track:79IgD1wf3xltQdDK3l5Why
+99,Hello Juliet,Clarion,Clarion,Spotify,3:28,spotify:track:5v3Dv4UlDOGaXlvphFpkIX
+100,Wave In The Monitor,VIOLENT VIRA,Lover Of A Ghost,Spotify,3:43,spotify:track:0iLppbirWyO1ENDKqafawr
+101,False Reaction,VIOLENT VIRA,False Reaction,Spotify,2:46,spotify:track:3TG5mHXETb6JyWzysmZ5RN
+102,Ambrosia,Siaynoq,Ambrosia,Spotify,3:56,spotify:track:2KPdigYsghYCVGkJ02dYbu
+103,Common Decency - Spanish Version,VIOLENT VIRA,Lover Of A Ghost (Deluxe Version),Spotify,4:02,spotify:track:5jTjJ14yfja1qEw9hCoQBS
+104,Saccharine - Spanish Version,VIOLENT VIRA,Lover Of A Ghost (Deluxe Version),Spotify,3:12,spotify:track:6I7EBwWVLDTk1Wvxn8FCtr
+105,S.E.X. Narcissist - Spanish Version,VIOLENT VIRA,Lover Of A Ghost (Deluxe Version),Spotify,3:40,spotify:track:58xsMjYjiPx2ty1wXB7OBW
+106,Floodgate,Tatiana Hazel,Floodgate,Spotify,2:24,spotify:track:00OpDpXs71NMvXyYFBf2rV
+107,Downer,Tatiana Hazel,Downer,Spotify,1:22,spotify:track:17RwJXZnMNiC7O7dAWVsj8
+108,Rudy,Belle,Rudy,Spotify,3:28,spotify:track:5Hnn3CYhHKK5fNJoski2Wt
+109,February,Belle,February,Spotify,3:39,spotify:track:6Li3e38ogye8fYAoMEPJKb
+110,Reverence,Belle,Reverence,Spotify,3:51,spotify:track:1LoEx2fRu03DClfYPiVmoK
+111,May These Noises Startle You In Your Sleep Tonight,Pierce The Veil,Collide With The Sky,Spotify,1:22,spotify:track:6wgd4M4GP6NQr5RRiIO0FR
+112,Hell Above,Pierce The Veil,Collide With The Sky,Spotify,3:44,spotify:track:3EKh7JNsBrGoh2xqPotBKT
+113,A Match Into Water,Pierce The Veil,Collide With The Sky,Spotify,3:33,spotify:track:54MXF9I8s3DuiQo3g0gZ5k
+114,King For A Day,"Pierce The Veil, Kellin Quinn",Collide With The Sky,Spotify,3:56,spotify:track:1IT0WQk5J8NsaeII8ktdlZ
+115,Bulls In The Bronx,Pierce The Veil,Collide With The Sky,Spotify,4:28,spotify:track:23UoI3jlFiWdo5jadUYo69
+116,Props & Mayhem,Pierce The Veil,Collide With The Sky,Spotify,3:38,spotify:track:2SYMnBpx7zyhSDPQwoOlFO
+117,Tangled In The Great Escape,"Pierce The Veil, Jason Butler",Collide With The Sky,Spotify,5:57,spotify:track:7bUFAdnKK8CxEWWyzdopo0
+118,I'm Low On Gas And You Need A Jacket,Pierce The Veil,Collide With The Sky,Spotify,4:12,spotify:track:40WWeoX26jtsfdmFx5iRty
+119,The First Punch,Pierce The Veil,Collide With The Sky,Spotify,3:26,spotify:track:5FyYyTIwKv4JWRPfLZ2TOS
+120,One Hundred Sleepless Nights,Pierce The Veil,Collide With The Sky,Spotify,3:42,spotify:track:5TNX6rJ91T8PdEt94X50Y9
+121,Stained Glass Eyes And Colorful Tears,Pierce The Veil,Collide With The Sky,Spotify,3:39,spotify:track:2ag0hixCwLjj9Gi5Z44hbO
+122,Hold On Till May,"Pierce The Veil, Lindsey Stamey",Collide With The Sky,Spotify,4:39,spotify:track:5u2FOoFhp495GIj5BJC77J
+123,Today I Saw The Whole World,Pierce The Veil,Misadventures,Spotify,3:42,spotify:track:48vr34351V9Sz1QVxmbYNf
+124,Clush,Isles & Glaciers,The Hearts of Lonely People,Spotify,4:10,spotify:track:33kVC1gAXPt7UAYR71xFWT
+125,violet,Crown The Empire,violet,Spotify,3:39,spotify:track:30f135D9BWkdoVNiFEB3Jd
+126,Gold Medal Ribbon,Pierce The Veil,Misadventures,Spotify,3:58,spotify:track:0yq3IiS6IbPFmqLN46WxiG
+127,Guide light,Wisp,If Not Winter,Spotify,3:48,spotify:track:4zULX2Zfq7ucz8cHlg6AhQ
+128,Dive In,Pierce The Veil,Misadventures,Spotify,4:52,spotify:track:6LhGzSZlIGxZpyIXXZn9ZV
+129,Dearest (I'm so Sorry),Picture Me Broken,Wide Awake,Spotify,3:35,spotify:track:1eO3EeVpfBMjY6aWeOkCf5
+130,The Razor's Apple,Fleshwater,We're Not Here to Be Loved,Spotify,3:11,spotify:track:0rFdjHoldrbHIBeUIjxi5a
+131,Pierce The Veil,Before Today,A Celebration of an Ending,Spotify,3:30,spotify:track:2zw87gpLBkDLPsXyno0iot
+132,Caraphernelia,Pierce The Veil,Selfish Machines,Spotify,4:28,spotify:track:2G8PweZBBwTpyP8vpNQJK2
+133,If You Can't Hang,Sleeping With Sirens,Let's Cheers To This,Spotify,4:10,spotify:track:2Tc9VznHtQUmfOgE3L1RdN
+134,"If I'm James Dean, You're Audrey Hepburn",Sleeping With Sirens,With Ears To See And Eyes To Hear,Spotify,3:39,spotify:track:2D4LEUzvLRCQOLMxnajH72
+135,Do It Now Remember It Later,Sleeping With Sirens,Let's Cheers To This,Spotify,3:23,spotify:track:3I9c2OFpB0al6qmYNcyMht
+136,"Tally It Up, Settle The Score",Sleeping With Sirens,Let's Cheers To This,Spotify,3:36,spotify:track:4COV6EQIGE5Kb1Iw26qLdV
+137,Postcards And Polaroids,Sleeping With Sirens,Let's Cheers To This,Spotify,3:15,spotify:track:4IXMoELTCYXD4VQu3DHw5o
+138,Besitos,Pierce The Veil,Selfish Machines (Reissue),Spotify,4:25,spotify:track:163ZkKtGjrCU3GquoCqiZZ
+139,I Don't Care If You're Contagious,Pierce The Veil,Selfish Machines (Reissue),Spotify,3:25,spotify:track:69okqylQdHUe90a70Q2ued
+140,Disasterology,Pierce The Veil,Selfish Machines (Reissue),Spotify,3:25,spotify:track:2zcDKH43LMkNjWKDjppAd2
+141,Chemical Kids and Mechanical Brides,Pierce The Veil,A Flair For The Dramatic,Spotify,3:41,spotify:track:2k3fs1S5gYqwzN8G2QDXiJ
+142,"Dear Maria, Count Me In",All Time Low,"So Wrong, It's Right",Spotify,3:03,spotify:track:0JJP0IS4w0fJx01EcrfkDe
+143,A Love Like War (feat. Vic Fuentes),"All Time Low, Vic Fuentes",Don't Panic: It's Longer Now!,Spotify,3:34,spotify:track:0TPF6uW7fhMXJPoBERqTy5
+144,Break Your Little Heart,All Time Low,Nothing Personal (Deluxe Version),Spotify,2:52,spotify:track:3d3rJ0qtOU5aNX324mNWfo
+145,A Trophy Fathers Trophy Son,Sleeping With Sirens,Let's Cheers To This,Spotify,3:43,spotify:track:4zDhFZz6XsyUGFNduYb2nR
+146,Lost In Stereo,All Time Low,Nothing Personal (Deluxe Version),Spotify,3:47,spotify:track:2WO1QXoR1o0R1rYKAxF7Ya
+147,Therapy,All Time Low,Nothing Personal (Deluxe Version),Spotify,3:44,spotify:track:371Tb0eNfpjpSqggjcLv8c
+148,Stella,All Time Low,Nothing Personal (Deluxe Version),Spotify,3:24,spotify:track:6hmEzWnA6ny2rqVOpB5Hcb
+149,Under A Paper Moon,All Time Low,Dirty Work,Spotify,3:01,spotify:track:2LhR8HU0lswjen4LYVMpsZ
+150,No Idea,All Time Low,Dirty Work,Spotify,4:23,spotify:track:7Aoyeqo8DFDN8sXC51jQbH
+151,Get Down On Your Knees And Tell Me You Love Me,All Time Low,Dirty Work,Spotify,3:00,spotify:track:3tOMfrPR21mgkR1KuuVIh7
+152,Return The Favor,All Time Low,Dirty Work,Spotify,3:40,spotify:track:5X5r8ZUSMaLFfm5zQpaY1R
+153,The Reckless And The Brave,All Time Low,Don't Panic,Spotify,3:19,spotify:track:2oiPju78ZfnBRePyM95iq6
+154,Backseat Serenade,All Time Low,Don't Panic,Spotify,3:21,spotify:track:47eL0bckn5g3k5VBwgu969
+155,If These Sheets Were States,All Time Low,Don't Panic,Spotify,3:19,spotify:track:3H2wle4LRMKgCWSYE6QgWF
+156,For Baltimore,All Time Low,Don't Panic,Spotify,3:09,spotify:track:6kYGBXtrbXtl1vcbmD1bWG
+157,Not Good Enough For Truth In Cliché,Escape the Fate,Dying Is Your Latest Fashion,Spotify,3:52,spotify:track:50NQdrO55nqwZrDwKny5NH
+158,Situations,Escape the Fate,Dying Is Your Latest Fashion,Spotify,3:08,spotify:track:1Fu9o08qEKVEwzU8siVcig
+159,The Day I Left The Womb,Escape the Fate,Dying Is Your Latest Fashion,Spotify,2:25,spotify:track:6XBESVu7z0o2UTsCXLhbx9
+160,Friends And Alibis,Escape the Fate,Dying Is Your Latest Fashion,Spotify,4:10,spotify:track:0k8tLnji3houPJgcljsSIy
+161,"Dance, Dance",Fall Out Boy,From Under The Cork Tree Limited Tour Edition,Spotify,3:00,spotify:track:5Xbx9mAWoTiLbMOMQofoE6
+162,Misery Business,Paramore,00s Rock Anthems,Spotify,3:32,spotify:track:1ZxotOEdVL95Q0bEPYa5nm
+163,Face Down,The Red Jumpsuit Apparatus,The Very Best Of Rock,Spotify,3:12,spotify:track:3x06zAdixjIozQ4fQ5MGGY
+164,Dirty Little Secret,The All-American Rejects,Move Along (Deluxe Edition),Spotify,3:14,spotify:track:3GH73cL5V68U0mMXOTnqF3
+165,The Middle,Jimmy Eat World,Poppunk,Spotify,2:46,spotify:track:0Oci4uvVGVZ4c1FrRhAY09
+166,American Idiot,Green Day,Eclettica Italiana,Spotify,2:54,spotify:track:4yx6vjB9ZBjEcEfpSuOuHQ
+167,Gives You Hell,The All-American Rejects,Gives You Hell,Spotify,3:34,spotify:track:0DyAtoeJUD1aZZgljn3WoH
+168,Hey There Delilah,Plain White T's,Best of 00s,Spotify,3:53,spotify:track:2laM2eDntsRJ0FpfLk73HA
+169,Holiday / Boulevard of Broken Dreams,Green Day,THE BEST ROCK SONGS,Spotify,8:13,spotify:track:64yzxNTgG3RRsp7iNwW6pV
+170,I Hate Everything About You,Three Days Grace,Three Days Grace (Expanded Edition),Spotify,3:51,spotify:track:6rUp7v3l8yC4TKxAAR5Bmx
+171,Mr. Brightside,The Killers,Direct Hits,Spotify,3:44,spotify:track:2RvbnvBX3XKkHy8daq3PUT
+172,The Drug In Me Is You,Falling In Reverse,The Drug In Me Is You,Spotify,3:39,spotify:track:1mB7dCUM7sPyNab6R43nlj
+173,I'm Not A Vampire,Falling In Reverse,The Drug In Me Is You,Spotify,3:52,spotify:track:7l0Lr7Tl4Gt8hQj4v3rwtf
+174,I Just Wanna Run,The Downtown Fiction,Best I Never Had,Spotify,3:20,spotify:track:2S4CfxZG29GZWwDeMtBq2R
+175,How You Remind Me,Distorted Resonance,Echoes of Ink 2,Spotify,2:19,spotify:track:2LTsPdg8ltFlfxYTPWIA5w
+176,Good Girls Bad Guys,Falling In Reverse,The Drug In Me Is You,Spotify,3:15,spotify:track:78ML3F5Lz3KiNkpnFAaR3q
+177,Just The Way You Are,Pierce The Veil,"Punk Goes Pop, Vol. 4",Spotify,3:43,spotify:track:5d6nTdahyEnH1TILFC0Tp3
+178,Smells Like Teen Spirit,Nirvana,Nevermind (Remastered),Spotify,5:02,spotify:track:4CeeEOM32jQcH3eN9Q2dGj
+179,Everybody Talks,Neon Trees,Picture Show,Spotify,2:57,spotify:track:2iUmqdfGZcHIhS3b9E9EWq
+180,The Kids Aren't Alright,The Offspring,Americana,Spotify,3:00,spotify:track:4EchqUKQ3qAQuRNKmeIpnf
+181,"You're Gonna Go Far, Kid",The Offspring,"Rise And Fall, Rage And Grace",Spotify,2:58,spotify:track:6TfBA04WJ3X1d1wXhaCFVT
+182,What's My Age Again?,blink-182,Enema Of The State,Spotify,2:28,spotify:track:4LJhJ6DQS7NwE7UKtvcM52
+183,The Pretender,Foo Fighters,"Echoes, Silence, Patience & Grace",Spotify,4:29,spotify:track:7x8dCjCr0x6x2lXKujYD34
+184,When You Were Young,The Killers,Sam's Town,Spotify,3:40,spotify:track:70wYA8oYHoMzhRRkARoMhU
+185,Ashley,Escape the Fate,This War Is Ours (Deluxe Edition),Spotify,3:27,spotify:track:6tO1amT2NLvgsBzBhHOR1S
+186,I'm Not Okay (I Promise),My Chemical Romance,Three Cheers for Sweet Revenge,Spotify,3:06,spotify:track:7lRlq939cDG4SzWOF4VAnd
+187,Fat Lip,Sum 41,"All Killer, No Filler",Spotify,2:58,spotify:track:4KacUpvbA3Mfo05gttTjhN
+188,Stacy's Mom,Fountains Of Wayne,Welcome Interstate Managers,Spotify,3:18,spotify:track:27L8sESb3KR79asDUBu8nW
+189,Ocean Avenue,Yellowcard,Ocean Avenue,Spotify,3:18,spotify:track:23oxJmDc1V9uLUSmN2LIvx
+190,Animal,Neon Trees,Habits,Spotify,3:32,spotify:track:1fBl642IhJOE5U319Gy2Go
+191,Something,Escape the Fate,This War Is Ours (Deluxe Edition),Spotify,3:37,spotify:track:6RBY5ToIdDyhM1JNxEYqhd
+192,MakeDamnSure,Taking Back Sunday,Louder Now (Deluxe Edition),Spotify,3:28,spotify:track:6fTgbkBiMITtHUmik95ClX
+193,Don't You Dare Forget the Sun,Get Scared,"Built for Blame, Laced With Shame - Spotify Exclusive",Spotify,3:14,spotify:track:4JIYKZzKnlPhL28h0uixzZ
+194,If It Means A Lot To You,A Day To Remember,Homesick,Spotify,4:03,spotify:track:3rEwGRmPVVudVjqdgv0tRR
+195,Prayer Of The Refugee,Rise Against,The Sufferer & The Witness,Spotify,3:19,spotify:track:4OSbctVD37ycS0H3rwRm72
+196,Lying Is the Most Fun a Girl Can Have Without Taking Her Clothes Off,Panic! At The Disco,A Fever You Can't Sweat Out,Spotify,3:20,spotify:track:5eB7w8UZJKjL5XmnC6Pctg
+197,Want You Bad,The Offspring,Conspiracy Of One,Spotify,3:23,spotify:track:6hwQ69v7VbPhTTR2fOtYX7
+198,Partners in Crime (feat. Ash Costello),"Set It Off, Ash Costello",Cinematics (Expanded Edition),Spotify,3:31,spotify:track:4oaU0fMSg3n9kqOwmLPVhH
+199,Scars,Papa Roach,Getting Away With Murder,Spotify,3:28,spotify:track:1UREw2MCfU0xwBzCAjxlUD
+200,Weightless,All Time Low,Nothing Personal (Deluxe Version),Spotify,3:18,spotify:track:0aZJGkkXR3DgaFqo5sB8ot
+201,Circles,Pierce The Veil,Misadventures,Spotify,3:44,spotify:track:6zUy2nnchfZpzaDalE6sO2
+202,The Kill,Thirty Seconds To Mars,A Beautiful Lie,Spotify,3:52,spotify:track:0lP4HYLmvowOKdsQ7CVkuq
+203,Can't Stop,Red Hot Chili Peppers,By the Way (Deluxe Edition),Spotify,4:29,spotify:track:3ZOEytgrvLwQaqXreDs2Jx
+204,Monster,Skillet,Awake,Spotify,2:58,spotify:track:2UREu1Y8CO4jXkbvqAtP7g
+205,Drive,Incubus,Make Yourself,Spotify,3:52,spotify:track:7nnWIPM5hwE3DaUBkvOIpy
+206,Island In The Sun,Weezer,Weezer,Spotify,3:20,spotify:track:2MLHyLy5z5l5YRp7momlgw
+207,Chasing Cars,Snow Patrol,Eyes Open,Spotify,4:28,spotify:track:5hnyJvgoWiQUYZttV4wXy6
+208,Seven Nation Army,The White Stripes,Elephant,Spotify,3:52,spotify:track:3dPQuX8Gs42Y7b454ybpMR
+209,Since U Been Gone,A Day To Remember,For Those Who Have Heart (Deluxe Edition),Spotify,3:18,spotify:track:45oBSaWml0fU1S6qcHcpxF
+210,I Write Sins Not Tragedies,Panic! At The Disco,A Fever You Can't Sweat Out,Spotify,3:07,spotify:track:4bPQs0PHn4xbipzdPfn6du
+211,Cupid's Chokehold / Breakfast in America,Gym Class Heroes,The Papercut Chronicles,Spotify,4:04,spotify:track:2Lhdl74nwwVGOE2Gv35QuK
+212,Tonight Tonight,Hot Chelle Rae,Whatever,Spotify,3:20,spotify:track:2i0AUcEnsDm3dsqLrFWUCq
+213,Scotty Doesn't Know,Lustra,Left for Dead,Spotify,2:55,spotify:track:1LkoYGxmYpO6QSEvY5C0Zl
+214,Animal I Have Become,Three Days Grace,One-X,Spotify,3:51,spotify:track:56sk7jBpZV0CD31G9hEU3b
+215,Feel Good Inc.,"Gorillaz, De La Soul",Demon Days,Spotify,3:43,spotify:track:0d28khcov6AiegSCpG5TuT
+216,crushcrushcrush,Paramore,Riot!,Spotify,3:09,spotify:track:3VA4sjTMSTTF02hFGmlpJh
+217,Dead!,My Chemical Romance,The Black Parade,Spotify,3:16,spotify:track:0uukw2CgEIApv4IWAjXrBC
+218,"This Ain't A Scene, It's An Arms Race",Fall Out Boy,Infinity On High,Spotify,3:32,spotify:track:1oagRT7LfpVlNJN6FSZDGp
+219,Shut Up and Dance,WALK THE MOON,TALKING IS HARD,Spotify,3:19,spotify:track:4kbj5MwxO1bq9wjT5g9HaA
+220,Break Stuff,Limp Bizkit,Significant Other,Spotify,2:47,spotify:track:5cZqsjVs6MevCnAkasbEOX
+221,Pumped Up Kicks,Foster The People,Torches,Spotify,4:00,spotify:track:7w87IxuO7BDcJ3YUqCyMTT
+222,Fuck You and All Your Friends,Falling In Reverse,Coming Home (Deluxe Edition),Spotify,3:11,spotify:track:6uSpReaIE9rsnvhmpsJClE
+223,Leaf,Title Fight,Floral Green,Spotify,2:33,spotify:track:0SOac9ddtacVNf4J1eE2A8
+224,Head In The Ceiling Fan,Title Fight,Floral Green,Spotify,4:00,spotify:track:7l9nfSOURKenK8eLUuLl4o
+225,Lefty,Title Fight,Floral Green,Spotify,4:00,spotify:track:7Mo0oBvWMnpdNVw5xhhaAR
+226,In-Between,Title Fight,Floral Green,Spotify,2:54,spotify:track:1FmF8pmIiLEGNNWFdlkhW3
+227,Murder Your Memory,Title Fight,Hyperview,Spotify,2:37,spotify:track:5imSIRUGtX4aeRRA81UakE
+228,Mrahc,Title Fight,Hyperview,Spotify,2:12,spotify:track:3VnlkMjJPOHYfSJlzXMZd5
+229,Your Pain Is Mine Now,Title Fight,Hyperview,Spotify,4:04,spotify:track:03n2zDv0TXbH2q9XpzYpqY
+230,Trace Me Onto You,Title Fight,Hyperview,Spotify,4:03,spotify:track:5ARxOJffV8gZPNkhN32tTf
+231,Liar's Love,Title Fight,Hyperview,Spotify,3:27,spotify:track:03gKQXrVqr182OivJqrSUt
+232,Society,Title Fight,Shed,Spotify,1:23,spotify:track:58pHnkR7iO2VRFnH6rGrQs
+233,Crescent-Shaped Depression,Title Fight,Shed,Spotify,2:40,spotify:track:6bGDr2wSAAuVvVWhMzax7w
+234,Safe In Your Skin,Title Fight,Shed,Spotify,2:35,spotify:track:1acjIzGS1YUrx6nSuktnqU
+235,Where Am I?,Title Fight,Shed,Spotify,3:06,spotify:track:4Zf961QkP6Q6k7WFNMrWO8
+236,27,Title Fight,Shed,Spotify,2:28,spotify:track:0dgZLS9ZtrMVEzZqezmkmy
+237,Be a Toy,Title Fight,Spring Songs,Spotify,3:04,spotify:track:1rqVob8GLwcVIuBQEHA6aV
+238,Pass The Nirvana,Pierce The Veil,The Jaws Of Life,Spotify,3:17,spotify:track:7I93h9I0RUqt1ci3Bfa290
+239,Fashionably Late,Falling In Reverse,Fashionably Late (Deluxe Edition),Spotify,3:33,spotify:track:5JUufCEin0aXyFLXCzJbUL
+240,I Don't Care If You're Contagious,Pierce The Veil,Selfish Machines,Spotify,3:25,spotify:track:5z4GWgru4a3X0SFnQMD2oH
+241,Yeah Boy and Doll Face,Pierce The Veil,A Flair For The Dramatic,Spotify,4:24,spotify:track:51rIDh0FOCNCFkdbtIOyU0
+242,The Reason,Hoobastank,The Reason (20th Anniversary),Spotify,3:53,spotify:track:5B5eTk7DF8KVp1zpQoY1XY
+243,Disasterology,Pierce The Veil,Selfish Machines,Spotify,3:27,spotify:track:66FbkukCI5pva9EbMvT0pV
+244,Million Dollar Houses (The Painter),Pierce The Veil,Selfish Machines,Spotify,4:02,spotify:track:0iWCpaSaiIZVPSqjZ9YB5L
+245,The Sky Under the Sea,Pierce The Veil,Selfish Machines,Spotify,4:33,spotify:track:2Cz0wgwqdZJgaSOA1Dg6aS
+246,Besitos,Pierce The Veil,Selfish Machines,Spotify,4:23,spotify:track:5OhLBEgXp9TPGlnFw5pXeK
+247,Southern Constellations,Pierce The Veil,Selfish Machines,Spotify,1:05,spotify:track:1ebh1wrBHO5JIRS4i95vR0
+248,The Boy Who Could Fly,Pierce The Veil,Selfish Machines,Spotify,5:08,spotify:track:635K4hTo5J8d7q8qhfcTMH
+249,The New National Anthem,Pierce The Veil,Selfish Machines,Spotify,4:00,spotify:track:0LRrtw1MFASb7tgyHqVXnh
+250,Fell In Love With a Girl,The White Stripes,White Blood Cells,Spotify,1:50,spotify:track:21Qsj3cMVCx2xF2EVVNbEu
+251,That's What You Get,Paramore,Riot!,Spotify,3:40,spotify:track:1JdKrFyoU05abww0Zv0ayQ
+252,Is It Really You?,Loathe,I Let It in and It Took Everything,Spotify,4:48,spotify:track:4OmlsAT8r4q9vPFBvfYgyZ
+253,"This, If Anything",Fleshwater,Demo,Spotify,2:39,spotify:track:1hRRp3uMap1ZfN7ulNal3T
+254,"When I Go Out, I Want To Go Out On A Chariot Of Fire",Escape the Fate,Dying Is Your Latest Fashion,Spotify,4:01,spotify:track:7HBYKU22eiPXpOMh1op7Bf
+255,Coming Down,Amira Elfeky,Coming Down,Spotify,2:42,spotify:track:0N6m7tYA6ebZBybueTQ71h
