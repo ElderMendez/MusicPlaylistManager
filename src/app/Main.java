@@ -3,6 +3,7 @@ package app;
 import ds.DoublyLinkedList;
 import ds.LinkedStack;
 import model.Playlist;
+import model.SmartRule;
 import model.Song;
 import spotify.SpotifyAuth;
 import spotify.SpotifyClient;
@@ -222,6 +223,7 @@ public class Main {
             System.out.println(" 2) Create a playlist");
             System.out.println(" 3) Rename a playlist");
             System.out.println(" 4) Delete a playlist");
+            System.out.println(" 5) Create a smart playlist (fills itself from a rule)");
             System.out.println(" 0) Back");
             String c = prompt("Choose");
             if (c == null || c.equals("0")) return;
@@ -239,6 +241,22 @@ public class Main {
                         undo.record(new UndoManager.CreatePlaylistEdit(p));
                         unsavedChanges = true;
                         System.out.println("Created \"" + p.getName() + "\".");
+                        playlistMenu(p);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println(e.getMessage());
+                    }
+                    break;
+                }
+                case "5": {
+                    String name = promptRequired("Smart playlist name");
+                    if (name == null) return;
+                    SmartRule rule = askRule();
+                    if (rule == null) break;
+                    try {
+                        Playlist p = lib.createSmartPlaylist(name, rule);
+                        undo.record(new UndoManager.CreatePlaylistEdit(p));
+                        unsavedChanges = true;
+                        System.out.println("Created \"" + p.getName() + "\" with " + p.size() + " song(s).");
                         playlistMenu(p);
                     } catch (IllegalArgumentException e) {
                         System.out.println(e.getMessage());
@@ -279,7 +297,70 @@ public class Main {
         }
     }
 
+    /** Asks for a smart playlist rule. Returns null if cancelled. */
+    private SmartRule askRule() {
+        SmartRule.Type[] types = SmartRule.Type.values();
+        System.out.println("Songs where:");
+        for (int i = 0; i < types.length; i++) System.out.println("  " + (i + 1) + ") " + types[i].label);
+        Integer t = askPosition("Rule", types.length);
+        if (t == null) return null;
+        SmartRule.Type type = types[t];
+        String value = "";
+        if (type.needsValue()) {
+            if (type == SmartRule.Type.GENRE) System.out.println("Genres: " + String.join(", ", sortedNames(lib.genres())));
+            if (type.isTime()) System.out.println("(type a length like 3:30)");
+            value = prompt(type.label);
+            if (value == null) return null;
+        }
+        try {
+            SmartRule rule = SmartRule.of(type, value);
+            System.out.println(lib.matching(rule).size() + " song(s) match \"" + rule.describe() + "\" right now.");
+            return rule;
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+            return null;
+        }
+    }
+
+    private static String[] sortedNames(DoublyLinkedList<String> names) {
+        String[] arr = names.toArray(new String[0]);
+        java.util.Arrays.sort(arr, String.CASE_INSENSITIVE_ORDER);
+        return arr;
+    }
+
+    /** A smart playlist can only be played or have its rule changed: its songs come from the rule. */
+    private void smartPlaylistMenu(Playlist p) {
+        while (true) {
+            System.out.println();
+            System.out.println("------------ " + p + " ------------");
+            printPlaylist(p);
+            System.out.println(" 1) Change the rule");
+            System.out.println(" 7) Play this playlist");
+            System.out.println(" 0) Back");
+            String c = prompt("Choose");
+            if (c == null || c.equals("0")) return;
+            if (c.equals("1")) {
+                SmartRule rule = askRule();
+                if (rule == null) continue;
+                SmartRule old = p.getRule();
+                lib.setSmartRule(p, rule);
+                undo.record(new UndoManager.SmartRuleEdit(p, old));
+                player.resync();
+                unsavedChanges = true;
+            } else if (c.equals("7")) {
+                if (p.size() == 0) { System.out.println("No songs match the rule yet."); continue; }
+                announce(player.play(p, 0));
+            } else {
+                System.out.println("Smart playlists fill themselves from their rule, so songs can't be added or moved by hand.");
+            }
+        }
+    }
+
     private void playlistMenu(Playlist p) {
+        if (p.isSmart()) {
+            smartPlaylistMenu(p);
+            return;
+        }
         while (true) {
             System.out.println();
             System.out.println("------------ " + p + " ------------");
@@ -650,6 +731,10 @@ public class Main {
         }
         UndoManager.CompositeEdit edit = new UndoManager.CompositeEdit("Import " + chosen.name);
         Playlist target = lib.getPlaylist(chosen.name);
+        if (target != null && target.isSmart()) {
+            System.out.println("You have a smart playlist with that name. Rename it first, then import again.");
+            return;
+        }
         if (target != null) {
             String yes = prompt("You already have a playlist called \"" + target.getName() + "\". Add these songs to it? (y/n)");
             if (yes == null || !yes.equalsIgnoreCase("y")) {
@@ -713,6 +798,11 @@ public class Main {
             return;
         }
         Playlist p = lib.getPlaylist(pl);
+        if (p != null && p.isSmart()) {
+            System.out.println("\"" + p.getName() + "\" is a smart playlist, so songs can't be added by hand.");
+            if (!edit.isEmpty()) undo.record(edit);
+            return;
+        }
         if (p == null) {
             p = lib.createPlaylist(pl);
             edit.add(new UndoManager.CreatePlaylistEdit(p));

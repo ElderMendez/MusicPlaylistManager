@@ -3,6 +3,7 @@ package app;
 import ds.DoublyLinkedList;
 import ds.LinkedStack;
 import model.Playlist;
+import model.SmartRule;
 import model.Song;
 
 /**
@@ -232,6 +233,25 @@ public class UndoManager {
         public void redo(MusicLibrary lib) {
             for (Song s : songs) lib.removeSong(s.getId());
         }
+    }
+
+    public static class SmartRuleEdit implements Edit {
+        private final Playlist playlist;
+        private final SmartRule oldRule;
+        private final SmartRule newRule;
+
+        /** Create it AFTER changing the rule. */
+        public SmartRuleEdit(Playlist p, SmartRule oldRule) {
+            this.playlist = p;
+            this.oldRule = oldRule;
+            this.newRule = p.getRule();
+        }
+
+        public String description() { return "Change rule of " + playlist.getName(); }
+
+        public void undo(MusicLibrary lib) { lib.setSmartRule(playlist, oldRule); }
+
+        public void redo(MusicLibrary lib) { lib.setSmartRule(playlist, newRule); }
     }
 
     public static class LinkSpotifyEdit implements Edit {

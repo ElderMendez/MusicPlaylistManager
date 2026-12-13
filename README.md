@@ -20,8 +20,8 @@ Without Spotify, everything still works and playback is simulated.
 | Doubly linked list | `src/ds/DoublyLinkedList.java` | Playlists (insert, remove, move, reverse) and the songs for each artist |
 | Queue | `src/ds/LinkedQueue.java` | "Up Next" queue (FIFO) |
 | Stack | `src/ds/LinkedStack.java` | Previous/Next history (LIFO), like a browser's Back/Forward, and **Undo/Redo** (`src/app/UndoManager.java`) |
-| Hash table | `src/ds/HashTable.java` | Song by ID, songs by artist, playlist by name, song by Spotify URI (O(1) average) |
-| Binary search tree | `src/ds/SongBST.java` | A–Z song list (in-order traversal) and title prefix search |
+| Hash table | `src/ds/HashTable.java` | Song by ID, songs by artist, songs by genre, playlist by name, song by Spotify URI (O(1) average) |
+| Binary search tree | `src/ds/SongBST.java` | A–Z song list (in-order traversal), title prefix search, and sorting smart playlists (tree sort) |
 
 See [`docs/PROJECT_IDEA.md`](docs/PROJECT_IDEA.md) for the full project description.
 
@@ -42,6 +42,8 @@ java -cp out app.Main          # console
 ```
 
 ### Using the window version
+- **Drag and drop:** drag songs up or down to reorder a playlist (select several to move them together), or drop songs onto a playlist in the sidebar to add them. Both can be undone.
+- **Smart playlists:** click **+ Smart Playlist** and pick a rule (Genre is, Artist is, Title starts with, Shorter than, Longer than, Linked to Spotify). The dialog shows how many songs match as you type, and the playlist updates itself whenever your library changes. Use **Edit Rule** to change it.
 - **Double-click** a song to play it. When it ends, the next song starts automatically.
 - **Right-click** a song to add it to Up Next, add it to a playlist, link it to Spotify, or delete it.
 - Use the **sidebar** to switch between All Songs and your playlists. Right-click a playlist to rename or delete it.
@@ -61,7 +63,7 @@ To use a different data folder, pass it as an argument: `java -cp out app.Main m
 ```sh
 ./test.sh
 ```
-This compiles everything and runs `test/TestRunner.java`, which checks each data structure, the library, the playlists, the player logic, and saving and loading. It should print `132 passed, 0 failed`.
+This compiles everything and runs `test/TestRunner.java`, which checks each data structure, the library, the playlists, the player logic, and saving and loading. It should print `153 passed, 0 failed`.
 The Spotify tests run against a fake Spotify server on your own computer, so they need no internet or account.
 
 ## Connecting Spotify (optional)
@@ -97,6 +99,8 @@ The app uses the Authorization Code with PKCE login flow, so no client secret is
 - **Library:** list all songs A–Z, search by title prefix, list songs by artist, list artists, add and delete songs, play a song right away, or add it to Up Next
 - **Playlists:** create, rename, and delete playlists; add songs by ID or by searching; remove, move, shuffle (Fisher–Yates), and reverse
 - **Player:** play a playlist from any position, Next and Previous, view and clear the Up Next queue, view recently played songs, repeat on/off
+- **Smart playlists:** rule-based playlists that update automatically. Genre and artist rules look up matches directly in a hash table, and the matches are sorted A–Z with a BST. Saved in `data/smart_playlists.csv`.
+- **Drag and drop** in the window: reorder playlists, or drop songs onto a sidebar playlist.
 - **Undo / Redo:** two stacks. Every change is pushed onto the undo stack; undoing pops it and pushes it onto the redo stack; a new change clears the redo stack. Keeps the newest 200 changes.
 - **Stats:** song, artist, and playlist counts, total length, hash table size, BST height compared to a balanced tree, and undo/redo stack sizes
 - **Spotify (optional):** browser login, real playback in the Spotify app, playlist import, Spotify search, and linking songs
@@ -113,7 +117,7 @@ src/
   gui/     MusicApp (window), SongTableModel, SpotifyController, Theme
   spotify/ SpotifyAuth (login), SpotifyClient (Web API), Json (small JSON parser)
 test/      TestRunner, spotify/SpotifyTests (fake Spotify server), no external libraries needed
-data/      library.csv, playlists.csv (sample data)
+data/      library.csv, playlists.csv, smart_playlists.csv (sample data)
 docs/      PROJECT_IDEA.md, design.svg, design.png, screenshot.png
 ```
 

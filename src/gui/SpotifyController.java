@@ -361,6 +361,11 @@ class SpotifyController {
         }
         UndoManager.CompositeEdit edit = new UndoManager.CompositeEdit("Import " + name);
         Playlist target = app.lib.getPlaylist(name);
+        if (target != null && target.isSmart()) {
+            app.showError("You have a smart playlist called \"" + target.getName() + "\".\n"
+                    + "Rename it first, then import again.");
+            return;
+        }
         if (target != null) {
             if (!app.confirm("You already have a playlist called \"" + target.getName() + "\".\nAdd these songs to it?")) return;
         } else {
@@ -413,7 +418,7 @@ class SpotifyController {
         JPanel bottom = new JPanel(new BorderLayout(8, 0));
         JComboBox<Object> target = new JComboBox<>();
         target.addItem("Library only");
-        for (Playlist pl : app.lib.allPlaylists()) target.addItem(pl);
+        for (Playlist pl : app.lib.allPlaylists()) if (!pl.isSmart()) target.addItem(pl);
         target.setRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean s, boolean f) {

@@ -8,6 +8,7 @@ import ds.LinkedQueue;
 import ds.LinkedStack;
 import ds.SongBST;
 import model.Playlist;
+import model.SmartRule;
 import model.Song;
 
 import java.nio.file.Files;
@@ -34,6 +35,7 @@ public class TestRunner {
         testPlayer();
         testStorage();
         testUndo();
+        testSmartPlaylists();
 
         int[] sp = spotify.SpotifyTests.run();  // uses a fake local Spotify server, no internet needed
         passed += sp[0];
@@ -315,6 +317,86 @@ public class TestRunner {
         String last = null;
         while (big.canUndo()) { last = big.undo(); count++; }
         check(count == 200 && "e5".equals(last), "Oldest edits were the ones dropped");
+    }
+
+
+    private static void testSmartPlaylists() throws Exception {
+        MusicLibrary lib = new MusicLibrary();
+        Song a = lib.addSong("Zebra Song", "Queen", "", "Rock", 200);
+        Song b = lib.addSong("Apple Song", "queen", "", "rock", 400);
+        Song c = lib.addSong("Mango", "Dua Lipa", "", "Pop", 150);
+
+        Playlist rock = lib.createSmartPlaylist("Rock", SmartRule.of(SmartRule.Type.GENRE, "ROCK"));
+        check(rock.isSmart() && ids(rock).equals("2 1"), "Genre rule matches, case-insensitive, A-Z (" + ids(rock) + ")");
+        Playlist queen = lib.createSmartPlaylist("Queen", SmartRule.of(SmartRule.Type.ARTIST, "Queen"));
+        check(queen.size() == 2, "Artist rule");
+        Playlist shortOnes = lib.createSmartPlaylist("Short", SmartRule.of(SmartRule.Type.SHORTER, "3:30"));
+        check(ids(shortOnes).equals("3 1"), "Shorter-than rule");
+        Playlist longOnes = lib.createSmartPlaylist("Long", SmartRule.of(SmartRule.Type.LONGER, "5:00"));
+        check(ids(longOnes).equals("2"), "Longer-than rule");
+        Playlist title = lib.createSmartPlaylist("A", SmartRule.of(SmartRule.Type.TITLE_STARTS, "ap"));
+        check(ids(title).equals("2"), "Title-starts rule");
+        Playlist sp = lib.createSmartPlaylist("On Spotify", SmartRule.of(SmartRule.Type.SPOTIFY, ""));
+        check(sp.size() == 0, "Spotify rule, nothing linked yet");
+
+        // updates automatically
+        Song d = lib.addSong("Bohemian", "Queen", "", "Rock", 355);
+        check(ids(rock).equals("2 4 1") && queen.size() == 3, "New song joins matching smart playlists");
+        lib.linkToSpotify(c, "spotify:track:M");
+        check(ids(sp).equals("3"), "Linking a song updates the Spotify playlist");
+        lib.removeSong(a.getId());
+        check(ids(rock).equals("2 4") && ids(shortOnes).equals("3"), "Deleted song leaves smart playlists");
+        check(lib.genres().size() == 2, "Genre index");
+
+        // bad rules give friendly messages
+        boolean bad1 = false, bad2 = false;
+        try { SmartRule.of(SmartRule.Type.GENRE, "  "); } catch (IllegalArgumentException e) { bad1 = true; }
+        try { SmartRule.of(SmartRule.Type.SHORTER, "abc"); } catch (IllegalArgumentException e) { bad2 = e.getMessage().contains("3:30"); }
+        check(bad1 && bad2, "Bad rule values are rejected with a clear message");
+        check(SmartRule.of(SmartRule.Type.SHORTER, "3:30").describe().equals("Shorter than 3:30"), "Rule description");
+
+        // change rule + undo / redo
+        UndoManager u = new UndoManager(lib);
+        SmartRule old = rock.getRule();
+        lib.setSmartRule(rock, SmartRule.of(SmartRule.Type.GENRE, "Pop"));
+        u.record(new UndoManager.SmartRuleEdit(rock, old));
+        check(ids(rock).equals("3"), "Change rule refills");
+        u.undo();
+        check(ids(rock).equals("2 4") && rock.getRule().getText().equals("ROCK"), "Undo rule change");
+        u.redo();
+        check(ids(rock).equals("3"), "Redo rule change");
+        // delete smart playlist, add a matching song, then undo the delete -> it's up to date
+        lib.deletePlaylist("Queen");
+        u.record(new UndoManager.DeletePlaylistEdit(queen));
+        lib.addSong("Another One", "Queen", "", "Rock", 215);
+        u.undo();
+        check(lib.getPlaylist("queen") == queen && queen.size() == 3, "Undo delete brings the smart playlist back up to date");
+
+        // save + load keeps rules, and playlists.csv doesn't list smart songs
+        Path dir = Files.createTempDirectory("mpm-smart");
+        new Storage(dir).save(lib);
+        check(!Files.readString(dir.resolve("playlists.csv")).contains("Rock,"), "Smart songs aren't saved as a normal playlist");
+        MusicLibrary loaded = new MusicLibrary();
+        DoublyLinkedList<String> w = new Storage(dir).load(loaded);
+        Playlist lr = loaded.getPlaylist("short");
+        check(w.isEmpty() && lr != null && lr.isSmart() && lr.getRule().getSeconds() == 210 && lr.size() == shortOnes.size(),
+                "Smart playlists load with their rules");
+        check(loaded.getPlaylist("on spotify").size() == 1, "Spotify smart playlist reloads");
+        Files.writeString(dir.resolve("smart_playlists.csv"), "name,rule,value\nOk,GENRE,Pop\nBad,NOPE,x\nEmpty,ARTIST,\n");
+        MusicLibrary messy = new MusicLibrary();
+        DoublyLinkedList<String> w2 = new Storage(dir).load(messy);
+        check(messy.getPlaylist("ok") != null && w2.size() == 2, "Bad smart playlist lines are skipped with warnings");
+
+        // player keeps its place when a smart playlist refills
+        MusicLibrary lib2 = new MusicLibrary();
+        lib2.addSong("B", "X", "", "Rock", 100);
+        lib2.addSong("D", "X", "", "Rock", 100);
+        Playlist r2 = lib2.createSmartPlaylist("R", SmartRule.of(SmartRule.Type.GENRE, "rock"));
+        Player pl = new Player();
+        pl.play(r2, 1); // D
+        lib2.addSong("A", "X", "", "Rock", 100); // goes first, D moves to index 2
+        pl.resync();
+        check(pl.getPlaylistIndex() == 2 && pl.getCurrent().getTitle().equals("D"), "Player follows the song after a refill");
     }
 
     private static void testPlaylist() {

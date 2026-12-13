@@ -4,14 +4,37 @@ import ds.DoublyLinkedList;
 
 import java.util.Random;
 
-/** A named, ordered list of songs, stored in a doubly linked list. */
+/**
+ * A named, ordered list of songs, stored in a doubly linked list.
+ * A smart playlist also has a rule: the library fills it with every song that
+ * matches (A-Z), and you can't edit its songs by hand.
+ */
 public class Playlist {
 
     private String name;
     private final DoublyLinkedList<Song> songs = new DoublyLinkedList<>();
+    private SmartRule rule; // null for a normal playlist
 
     public Playlist(String name) {
         setName(name);
+    }
+
+    public Playlist(String name, SmartRule rule) {
+        setName(name);
+        this.rule = rule;
+    }
+
+    public boolean isSmart() {
+        return rule != null;
+    }
+
+    public SmartRule getRule() {
+        return rule;
+    }
+
+    /** Only MusicLibrary should call this, so it can refill the playlist right after. */
+    public void setRule(SmartRule rule) {
+        this.rule = rule;
     }
 
     public String getName() {
@@ -96,6 +119,7 @@ public class Playlist {
 
     @Override
     public String toString() {
-        return String.format("%s (%d songs, %s)", name, size(), Song.formatTime(totalSeconds()));
+        return String.format("%s (%d songs, %s)%s", name, size(), Song.formatTime(totalSeconds()),
+                isSmart() ? "  [smart: " + rule.describe() + "]" : "");
     }
 }

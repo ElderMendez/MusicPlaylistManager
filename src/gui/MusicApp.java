@@ -8,6 +8,7 @@ import ds.DoublyLinkedList;
 import gui.Theme.FlatButton;
 import gui.Theme.MediaIcon;
 import model.Playlist;
+import model.SmartRule;
 import model.Song;
 import spotify.SpotifyAuth;
 import spotify.SpotifyClient;
@@ -18,6 +19,9 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
+import javax.swing.DropMode;
+import javax.swing.JComboBox;
+import javax.swing.TransferHandler;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -79,6 +83,7 @@ public class MusicApp extends JFrame {
 
     private static final String ALL_SONGS = "All Songs";
     private static final String HEADER = "PLAYLISTS";
+    private static final String SMART_HEADER = "SMART PLAYLISTS";
 
     final MusicLibrary lib = new MusicLibrary();
     final Player player = new Player();
@@ -122,7 +127,7 @@ public class MusicApp extends JFrame {
     private final MediaIcon pauseIcon = new MediaIcon(MediaIcon.Type.PAUSE, 18, Theme.BG);
     private FlatButton playBtn;
     private FlatButton repeatBtn;
-    private FlatButton playViewBtn, shuffleBtn, reverseBtn, addSongBtn, upBtn, downBtn, removeBtn;
+    private FlatButton playViewBtn, shuffleBtn, reverseBtn, addSongBtn, upBtn, downBtn, removeBtn, editRuleBtn;
     private FlatButton spotifyBtn;
     private FlatButton undoBtn, redoBtn;
     private JMenuItem undoItem, redoItem;
@@ -220,7 +225,7 @@ public class MusicApp extends JFrame {
             if (navUpdating || e.getValueIsAdjusting()) return;
             Object sel = nav.getSelectedValue();
             if (sel == null) return;
-            if (sel == HEADER) {
+            if (sel == HEADER || sel == SMART_HEADER) {
                 selectNav(view);
                 return;
             }
@@ -248,6 +253,7 @@ public class MusicApp extends JFrame {
                 nav.setSelectedIndex(i);
                 JPopupMenu m = new JPopupMenu();
                 m.add(item("Play", () -> { if (p.size() > 0) playRow(0); }));
+                if (p.isSmart()) m.add(item("Edit Rule...", () -> smartPlaylistDialog(p)));
                 m.add(item("Rename...", () -> renamePlaylist(p)));
                 m.add(item("Delete...", () -> deletePlaylist(p)));
                 m.show(nav, e.getX(), e.getY());
@@ -262,6 +268,12 @@ public class MusicApp extends JFrame {
         newPl.addActionListener(e -> newPlaylist());
         stretch(newPl);
         bottom.add(newPl);
+        bottom.add(Box.createVerticalStrut(8));
+        FlatButton newSmart = FlatButton.secondary("+  Smart Playlist");
+        newSmart.setToolTipText("A playlist that fills itself from a rule, like Genre is Rock");
+        newSmart.addActionListener(e -> smartPlaylistDialog(null));
+        stretch(newSmart);
+        bottom.add(newSmart);
         bottom.add(Box.createVerticalStrut(14));
 
         JPanel sp = new JPanel(new BorderLayout(0, 6));
@@ -340,11 +352,13 @@ public class MusicApp extends JFrame {
         downBtn.addActionListener(e -> moveSelected(1));
         removeBtn = FlatButton.secondary("Remove");
         removeBtn.addActionListener(e -> removeSelectedFromPlaylist());
+        editRuleBtn = FlatButton.secondary("Edit Rule");
+        editRuleBtn.addActionListener(e -> { if (view != null && view.isSmart()) smartPlaylistDialog(view); });
         undoBtn = FlatButton.secondary("Undo");
         undoBtn.addActionListener(e -> doUndo());
         redoBtn = FlatButton.secondary("Redo");
         redoBtn.addActionListener(e -> doRedo());
-        for (FlatButton b : new FlatButton[]{playViewBtn, shuffleBtn, reverseBtn, addSongBtn, upBtn, downBtn, removeBtn}) {
+        for (FlatButton b : new FlatButton[]{playViewBtn, editRuleBtn, shuffleBtn, reverseBtn, addSongBtn, upBtn, downBtn, removeBtn}) {
             actions.add(b);
         }
         actions.add(Box.createHorizontalStrut(14));
@@ -354,6 +368,7 @@ public class MusicApp extends JFrame {
         center.add(header, BorderLayout.NORTH);
 
         setupTable();
+        setupDragAndDrop();
         JScrollPane sp = Theme.scroll(table);
         sp.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 10));
         center.add(sp, BorderLayout.CENTER);
@@ -415,10 +430,10 @@ public class MusicApp extends JFrame {
             if (r >= 0) playRow(r);
         });
         bind(table, JComponent.WHEN_FOCUSED, "DELETE", "deleteKey", () -> {
-            if (view != null) removeSelectedFromPlaylist(); else deleteSelectedSongs();
+            if (view == null) deleteSelectedSongs(); else removeSelectedFromPlaylist();
         });
         bind(table, JComponent.WHEN_FOCUSED, "BACK_SPACE", "deleteKey2", () -> {
-            if (view != null) removeSelectedFromPlaylist(); else deleteSelectedSongs();
+            if (view == null) deleteSelectedSongs(); else removeSelectedFromPlaylist();
         });
         bind(table, JComponent.WHEN_FOCUSED, "alt UP", "moveUp", () -> moveSelected(-1));
         bind(table, JComponent.WHEN_FOCUSED, "alt DOWN", "moveDown", () -> moveSelected(1));
@@ -614,6 +629,11 @@ public class MusicApp extends JFrame {
 
         JMenu pl = menu("Playlist");
         pl.add(item("New Playlist...", KeyStroke.getKeyStroke(KeyEvent.VK_N, mod), this::newPlaylist));
+        pl.add(item("New Smart Playlist...", null, () -> smartPlaylistDialog(null)));
+        pl.add(item("Edit Smart Rule...", null, () -> {
+            if (view != null && view.isSmart()) smartPlaylistDialog(view);
+            else showInfo("Open a smart playlist first.");
+        }));
         pl.add(item("Rename...", null, () -> { if (view != null) renamePlaylist(view); }));
         pl.add(item("Delete...", null, () -> { if (view != null) deletePlaylist(view); }));
         pl.addSeparator();
@@ -736,7 +756,10 @@ public class MusicApp extends JFrame {
         navModel.clear();
         navModel.addElement(ALL_SONGS);
         navModel.addElement(HEADER);
-        for (Playlist p : lib.allPlaylists()) navModel.addElement(p);
+        DoublyLinkedList<Playlist> all = lib.allPlaylists();
+        for (Playlist p : all) if (!p.isSmart()) navModel.addElement(p);
+        navModel.addElement(SMART_HEADER);
+        for (Playlist p : all) if (p.isSmart()) navModel.addElement(p);
         navUpdating = false;
         selectNav(view);
         nav.repaint();
@@ -789,20 +812,26 @@ public class MusicApp extends JFrame {
             secs = view.totalSeconds();
         }
         String sub = count + (count == 1 ? " song" : " songs") + "  ·  " + Song.formatTime(secs);
+        if (view != null && view.isSmart()) {
+            sub = "Smart playlist: " + view.getRule().describe() + "  ·  " + sub + "  ·  updates automatically";
+        }
         if (tableModel.getRowCount() != count) sub += "  ·  showing " + tableModel.getRowCount();
-        if (count == 0) sub += view == null ? "  ·  add songs with + Add Song or Spotify" : "  ·  right-click songs in All Songs to add them here";
+        if (count == 0 && (view == null || !view.isSmart())) {
+            sub += view == null ? "  ·  add songs with + Add Song or Spotify" : "  ·  drag songs here from All Songs, or right-click them";
+        }
         viewSubtitle.setText(sub);
         refreshHeaderButtons();
     }
 
     private void refreshHeaderButtons() {
-        boolean isPl = view != null;
+        boolean isPl = view != null && !view.isSmart(); // smart playlists can't be edited by hand
         shuffleBtn.setVisible(isPl);
         reverseBtn.setVisible(isPl);
         upBtn.setVisible(isPl);
         downBtn.setVisible(isPl);
         removeBtn.setVisible(isPl);
-        addSongBtn.setVisible(!isPl);
+        addSongBtn.setVisible(view == null);
+        editRuleBtn.setVisible(view != null && view.isSmart());
         int sel = table.getSelectedRowCount();
         upBtn.setEnabled(sel == 1);
         downBtn.setEnabled(sel == 1);
@@ -866,6 +895,7 @@ public class MusicApp extends JFrame {
     }
 
     void markDirty() {
+        player.resync(); // a change may have moved songs in the playing playlist
         unsaved = true;
         setTitle("Music Playlist Manager  *");
     }
@@ -1059,8 +1089,11 @@ public class MusicApp extends JFrame {
     }
 
     private void addSelectedTo(Playlist target) {
-        Song[] songs = selectedSongs();
-        if (songs.length == 0 || target == null) return;
+        addSongsTo(target, selectedSongs());
+    }
+
+    private void addSongsTo(Playlist target, Song[] songs) {
+        if (songs.length == 0 || target == null || target.isSmart()) return;
         Song[] before = target.snapshot();
         for (Song s : songs) target.add(s);
         recordEdit(new UndoManager.PlaylistOrderEdit("Add " + plural(songs.length, "song") + " to " + target.getName(), target, before));
@@ -1071,7 +1104,7 @@ public class MusicApp extends JFrame {
     }
 
     private void removeSelectedFromPlaylist() {
-        if (view == null) return;
+        if (view == null || view.isSmart()) return;
         int[] rows = table.getSelectedRows();
         if (rows.length == 0) return;
         int[] positions = new int[rows.length];
@@ -1088,7 +1121,7 @@ public class MusicApp extends JFrame {
     }
 
     private void moveSelected(int delta) {
-        if (view == null || table.getSelectedRowCount() != 1) return;
+        if (view == null || view.isSmart() || table.getSelectedRowCount() != 1) return;
         int from = tableModel.getPosition(table.getSelectedRow());
         int to = from + delta;
         if (to < 0 || to >= view.size()) return;
@@ -1101,7 +1134,7 @@ public class MusicApp extends JFrame {
     }
 
     private void shuffleView() {
-        if (view == null || view.size() < 2) return;
+        if (view == null || view.isSmart() || view.size() < 2) return;
         Song[] before = view.snapshot();
         view.shuffle(new java.util.Random());
         recordEdit(new UndoManager.PlaylistOrderEdit("Shuffle " + view.getName(), view, before));
@@ -1112,7 +1145,7 @@ public class MusicApp extends JFrame {
     }
 
     private void reverseView() {
-        if (view == null || view.size() < 2) return;
+        if (view == null || view.isSmart() || view.size() < 2) return;
         Song[] before = view.snapshot();
         view.reverse();
         recordEdit(new UndoManager.PlaylistOrderEdit("Reverse " + view.getName(), view, before));
@@ -1298,6 +1331,259 @@ public class MusicApp extends JFrame {
         System.exit(0);
     }
 
+    // ----- Smart playlists -----
+
+    /** Creates a smart playlist (existing == null) or changes an existing one's rule. */
+    void smartPlaylistDialog(Playlist existing) {
+        JTextField name = new JTextField(existing == null ? "" : existing.getName(), 22);
+        JComboBox<SmartRule.Type> type = new JComboBox<>(SmartRule.Type.values());
+        JComboBox<String> value = new JComboBox<>();
+        value.setEditable(true);
+        JTextField valueEditor = (JTextField) value.getEditor().getEditorComponent();
+        JLabel preview = new JLabel(" ");
+        preview.setFont(Theme.font(Font.BOLD, 13f));
+
+        Runnable updatePreview = () -> {
+            try {
+                SmartRule r = SmartRule.of((SmartRule.Type) type.getSelectedItem(), valueEditor.getText());
+                int n = lib.matching(r).size();
+                preview.setText(n + (n == 1 ? " song matches right now" : " songs match right now"));
+                preview.setForeground(n > 0 ? Theme.SPOTIFY : Theme.MUTED);
+            } catch (IllegalArgumentException e) {
+                preview.setText(e.getMessage());
+                preview.setForeground(Theme.MUTED);
+            }
+        };
+        Runnable fillChoices = () -> {
+            SmartRule.Type t = (SmartRule.Type) type.getSelectedItem();
+            value.removeAllItems();
+            String[] options = new String[0];
+            if (t == SmartRule.Type.GENRE) options = sortedNames(lib.genres());
+            else if (t == SmartRule.Type.ARTIST) options = sortedNames(lib.artists());
+            else if (t.isTime()) options = new String[]{"3:00", "3:30", "4:00", "5:00"};
+            for (String o : options) value.addItem(o);
+            valueEditor.setText(options.length > 0 ? options[0] : "");
+            value.setEnabled(t.needsValue());
+        };
+        type.addActionListener(e -> {
+            fillChoices.run();
+            updatePreview.run();
+        });
+        value.addActionListener(e -> updatePreview.run());
+        valueEditor.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { SwingUtilities.invokeLater(updatePreview); }
+            public void removeUpdate(DocumentEvent e) { SwingUtilities.invokeLater(updatePreview); }
+            public void changedUpdate(DocumentEvent e) { SwingUtilities.invokeLater(updatePreview); }
+        });
+        if (existing != null) {
+            type.setSelectedItem(existing.getRule().getType());
+            fillChoices.run();
+            valueEditor.setText(existing.getRule().valueText());
+        } else {
+            type.setSelectedItem(SmartRule.Type.GENRE);
+            fillChoices.run();
+        }
+        updatePreview.run();
+
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(5, 4, 5, 8);
+        c.anchor = GridBagConstraints.WEST;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        int row = 0;
+        if (existing == null) {
+            c.gridx = 0; c.gridy = row; form.add(new JLabel("Name"), c);
+            c.gridx = 1; form.add(name, c);
+            row++;
+        }
+        c.gridx = 0; c.gridy = row; form.add(new JLabel("Songs where"), c);
+        c.gridx = 1; form.add(type, c);
+        row++;
+        c.gridx = 0; c.gridy = row; form.add(new JLabel("Value"), c);
+        c.gridx = 1; form.add(value, c);
+        row++;
+        c.gridx = 1; c.gridy = row; form.add(preview, c);
+        row++;
+        JLabel hint = new JLabel("The playlist updates by itself whenever your library changes.");
+        hint.setForeground(Theme.MUTED);
+        c.gridx = 0; c.gridy = row; c.gridwidth = 2; form.add(hint, c);
+
+        String title = existing == null ? "New Smart Playlist" : "Edit Rule: " + existing.getName();
+        while (true) {
+            int r = JOptionPane.showConfirmDialog(this, form, title, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (r != JOptionPane.OK_OPTION) return;
+            try {
+                SmartRule rule = SmartRule.of((SmartRule.Type) type.getSelectedItem(), valueEditor.getText());
+                Playlist p;
+                if (existing == null) {
+                    if (name.getText().isBlank()) throw new IllegalArgumentException("Give the playlist a name.");
+                    p = lib.createSmartPlaylist(name.getText(), rule);
+                    recordEdit(new UndoManager.CreatePlaylistEdit(p));
+                } else {
+                    p = existing;
+                    SmartRule old = p.getRule();
+                    lib.setSmartRule(p, rule);
+                    recordEdit(new UndoManager.SmartRuleEdit(p, old));
+                }
+                markDirty();
+                refreshNav();
+                showView(p);
+                setStatus(p.getName() + ": " + plural(p.size(), "song"), false);
+                return;
+            } catch (IllegalArgumentException e) {
+                showError(e.getMessage());
+            }
+        }
+    }
+
+    private static String[] sortedNames(DoublyLinkedList<String> names) {
+        String[] arr = names.toArray(new String[0]);
+        java.util.Arrays.sort(arr, String.CASE_INSENSITIVE_ORDER);
+        return arr;
+    }
+
+    // ----- Drag and drop -----
+
+    /** What's being dragged: the songs' positions in the list on screen, and the songs themselves. */
+    private static final class SongDrag {
+        final int[] positions;
+        final Song[] songs;
+
+        SongDrag(int[] positions, Song[] songs) {
+            this.positions = positions;
+            this.songs = songs;
+        }
+    }
+
+    private static final java.awt.datatransfer.DataFlavor SONGS_FLAVOR =
+            new java.awt.datatransfer.DataFlavor(SongDrag.class, "Music Playlist Manager songs");
+    private SongDrag currentDrag; // set while songs from the table are being dragged
+
+    /**
+     * Drag rows up and down to reorder a playlist, or drop them on a playlist in the sidebar to add them.
+     * Uses a private data type, so dragging songs into the search box or other apps does nothing.
+     */
+    private void setupDragAndDrop() {
+        table.setDragEnabled(true);
+        table.setDropMode(DropMode.INSERT_ROWS);
+        javax.swing.UIManager.put("Table.dropLineColor", Theme.ACCENT);
+        javax.swing.UIManager.put("Table.dropLineShortColor", Theme.ACCENT);
+        table.setTransferHandler(new TransferHandler() {
+            @Override
+            public int getSourceActions(JComponent c) {
+                return MOVE;
+            }
+
+            @Override
+            protected java.awt.datatransfer.Transferable createTransferable(JComponent c) {
+                int[] rows = table.getSelectedRows();
+                if (rows.length == 0) return null;
+                int[] pos = new int[rows.length];
+                Song[] songs = new Song[rows.length];
+                for (int i = 0; i < rows.length; i++) {
+                    pos[i] = tableModel.getPosition(rows[i]);
+                    songs[i] = tableModel.getSong(rows[i]);
+                }
+                currentDrag = new SongDrag(pos, songs);
+                return songTransferable(currentDrag);
+            }
+
+            @Override
+            protected void exportDone(JComponent c, java.awt.datatransfer.Transferable t, int action) {
+                currentDrag = null;
+            }
+
+            @Override
+            public boolean canImport(TransferSupport s) {
+                // currentDrag is only set while dragging rows from our own table
+                return s.isDrop() && currentDrag != null && canReorderHere();
+            }
+
+            @Override
+            public boolean importData(TransferSupport s) {
+                if (!canImport(s)) return false;
+                int target = ((JTable.DropLocation) s.getDropLocation()).getRow();
+                return reorder(currentDrag.positions, target);
+            }
+        });
+
+        nav.setDropMode(DropMode.ON);
+        nav.setTransferHandler(new TransferHandler() {
+            @Override
+            public boolean canImport(TransferSupport s) {
+                if (!s.isDrop() || currentDrag == null) return false;
+                return dropTarget(((JList.DropLocation) s.getDropLocation()).getIndex()) != null;
+            }
+
+            @Override
+            public boolean importData(TransferSupport s) {
+                if (!canImport(s)) return false;
+                Playlist target = dropTarget(((JList.DropLocation) s.getDropLocation()).getIndex());
+                addSongsTo(target, currentDrag.songs);
+                return true;
+            }
+        });
+    }
+
+    /** The sidebar playlist under the mouse that songs can be dropped on, or null. */
+    private Playlist dropTarget(int index) {
+        if (index < 0 || index >= navModel.size()) return null;
+        Object o = navModel.get(index);
+        if (!(o instanceof Playlist)) return null;
+        Playlist p = (Playlist) o;
+        return p.isSmart() || p == view ? null : p;
+    }
+
+    private static java.awt.datatransfer.Transferable songTransferable(SongDrag drag) {
+        return new java.awt.datatransfer.Transferable() {
+            public java.awt.datatransfer.DataFlavor[] getTransferDataFlavors() {
+                return new java.awt.datatransfer.DataFlavor[]{SONGS_FLAVOR};
+            }
+
+            public boolean isDataFlavorSupported(java.awt.datatransfer.DataFlavor f) {
+                return SONGS_FLAVOR.equals(f);
+            }
+
+            public Object getTransferData(java.awt.datatransfer.DataFlavor f)
+                    throws java.awt.datatransfer.UnsupportedFlavorException {
+                if (!isDataFlavorSupported(f)) throw new java.awt.datatransfer.UnsupportedFlavorException(f);
+                return drag;
+            }
+        };
+    }
+
+    /** Rows can be dragged to reorder only in a normal playlist with no search filter. */
+    private boolean canReorderHere() {
+        return view != null && !view.isSmart() && search.getText().trim().isEmpty();
+    }
+
+    /**
+     * Moves the songs at these playlist positions so they land, in the same order, at the
+     * drop point (a row boundary, 0..size). Uses the doubly linked list's removeAt and insertAt.
+     * Returns false if nothing moved.
+     */
+    boolean reorder(int[] positions, int target) {
+        if (!canReorderHere() || positions.length == 0) return false;
+        int[] pos = positions.clone();
+        java.util.Arrays.sort(pos);
+        Song[] before = view.snapshot();
+        Song[] moving = new Song[pos.length];
+        int insertAt = target;
+        for (int i = 0; i < pos.length; i++) {
+            moving[i] = before[pos[i]];
+            if (pos[i] < target) insertAt--; // rows above the drop point shift up when removed
+        }
+        for (int i = pos.length - 1; i >= 0; i--) view.removeAt(pos[i]); // back to front keeps positions valid
+        for (int i = 0; i < moving.length; i++) view.insert(insertAt + i, moving[i]);
+        if (java.util.Arrays.equals(view.snapshot(), before)) return false; // dropped where they already were
+        recordEdit(new UndoManager.PlaylistOrderEdit("Move " + (moving.length == 1 ? moving[0].getTitle()
+                : moving.length + " songs"), view, before));
+        markDirty();
+        refreshTable(-1);
+        table.setRowSelectionInterval(insertAt, insertAt + moving.length - 1);
+        return true;
+    }
+
     // ----- Undo / Redo -----
 
     /** Saves a change on the undo stack (called after every change). */
@@ -1387,7 +1673,7 @@ public class MusicApp extends JFrame {
         addTo.setForeground(Theme.TEXT);
         addTo.getPopupMenu().setBorder(BorderFactory.createLineBorder(Theme.BORDER));
         for (Playlist p : lib.allPlaylists()) {
-            if (p == view) continue;
+            if (p == view || p.isSmart()) continue;
             addTo.add(item(p.getName(), () -> addSelectedTo(p)));
         }
         addTo.addSeparator();
@@ -1403,7 +1689,7 @@ public class MusicApp extends JFrame {
             }
         }));
         m.add(addTo);
-        if (view != null) m.add(item("Remove from This Playlist", this::removeSelectedFromPlaylist));
+        if (view != null && !view.isSmart()) m.add(item("Remove from This Playlist", this::removeSelectedFromPlaylist));
         if (songs.length == 1 && spotify.isConnected()) {
             m.addSeparator();
             m.add(item(songs[0].isOnSpotify() ? "Re-link to Spotify..." : "Link to Spotify...", () -> spotify.linkSong(songs[0])));
@@ -1489,8 +1775,8 @@ public class MusicApp extends JFrame {
             JLabel l = (JLabel) super.getListCellRendererComponent(list, value, index, sel, false);
             l.setOpaque(true);
             l.setIcon(null);
-            if (value == HEADER) {
-                l.setText("PLAYLISTS");
+            if (value == HEADER || value == SMART_HEADER) {
+                l.setText((String) value);
                 l.setFont(Theme.font(Font.BOLD, 11f));
                 l.setForeground(Theme.MUTED);
                 l.setBackground(Theme.SIDEBAR);

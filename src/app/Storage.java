@@ -2,6 +2,7 @@ package app;
 
 import ds.DoublyLinkedList;
 import model.Playlist;
+import model.SmartRule;
 import model.Song;
 
 import java.io.BufferedReader;
@@ -16,15 +17,18 @@ import java.nio.file.Path;
  *
  *   library.csv   : id,title,artist,album,genre,duration[,spotify_uri]
  *   playlists.csv : playlist,songId   (rows appear in playlist order)
+ *   smart_playlists.csv : name,rule,value   (smart playlists keep only their rule)
  */
 public class Storage {
 
     private final Path libraryFile;
     private final Path playlistFile;
+    private final Path smartFile;
 
     public Storage(Path dataDir) {
         this.libraryFile = dataDir.resolve("library.csv");
         this.playlistFile = dataDir.resolve("playlists.csv");
+        this.smartFile = dataDir.resolve("smart_playlists.csv");
     }
 
     public Path getLibraryFile() { return libraryFile; }
@@ -86,6 +90,30 @@ public class Storage {
                 }
             }
         }
+        if (Files.exists(smartFile)) {
+            try (BufferedReader in = Files.newBufferedReader(smartFile, StandardCharsets.UTF_8)) {
+                String line;
+                int lineNo = 0;
+                while ((line = in.readLine()) != null) {
+                    lineNo++;
+                    if (lineNo == 1 && line.toLowerCase().startsWith("name,")) continue;
+                    if (line.isBlank()) continue;
+                    try {
+                        String[] f = parseCsvLine(line);
+                        if (f.length < 2) throw new IllegalArgumentException("expected name,rule,value");
+                        SmartRule.Type type;
+                        try {
+                            type = SmartRule.Type.valueOf(f[1].trim());
+                        } catch (IllegalArgumentException e) {
+                            throw new IllegalArgumentException("unknown rule " + f[1].trim());
+                        }
+                        lib.createSmartPlaylist(f[0], SmartRule.of(type, f.length > 2 ? f[2] : ""));
+                    } catch (RuntimeException e) {
+                        warnings.addLast("smart_playlists.csv line " + lineNo + " skipped: " + e.getMessage());
+                    }
+                }
+            }
+        }
         return warnings;
     }
 
@@ -106,12 +134,20 @@ public class Storage {
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(playlistFile, StandardCharsets.UTF_8))) {
             out.println("playlist,songId");
             for (Playlist p : lib.allPlaylists()) {
+                if (p.isSmart()) continue; // saved by rule below, not by songs
                 if (p.size() == 0) {
                     out.println(csv(p.getName()) + ",");
                 }
                 for (Song s : p.getSongs()) {
                     out.println(csv(p.getName()) + "," + s.getId());
                 }
+            }
+        }
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(smartFile, StandardCharsets.UTF_8))) {
+            out.println("name,rule,value");
+            for (Playlist p : lib.allPlaylists()) {
+                if (!p.isSmart()) continue;
+                out.println(csv(p.getName()) + "," + p.getRule().getType().name() + "," + csv(p.getRule().valueText()));
             }
         }
     }
