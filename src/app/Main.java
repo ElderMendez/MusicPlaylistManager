@@ -299,7 +299,8 @@ public class Main {
                     if (pos != null) {
                         Song removed = p.removeAt(pos);
                         unsavedChanges = true;
-                        System.out.println("Removed " + removed.getTitle() + ".");
+                        player.resync();
+                    System.out.println("Removed " + removed.getTitle() + ".");
                     }
                     break;
                 }
@@ -311,17 +312,20 @@ public class Main {
                     if (to == null) break;
                     p.move(from, to);
                     unsavedChanges = true;
+                    player.resync();
                     System.out.println("Moved.");
                     break;
                 }
                 case "5":
                     p.shuffle(rng);
                     unsavedChanges = true;
+                    player.resync();
                     System.out.println("Shuffled.");
                     break;
                 case "6":
                     p.reverse();
                     unsavedChanges = true;
+                    player.resync();
                     System.out.println("Reversed.");
                     break;
                 case "7": {

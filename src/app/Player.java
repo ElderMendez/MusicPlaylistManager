@@ -123,6 +123,31 @@ public class Player {
         while (!tmp.isEmpty()) st.push(tmp.pop());
     }
 
+    /**
+     * Call this after the playing playlist is edited (songs removed, moved, shuffled)
+     * so Next continues from wherever the current song is now.
+     */
+    public void resync() {
+        if (playlist == null) return;
+        if (current != null) {
+            int i = playlist.getSongs().indexOf(current);
+            if (i >= 0) {
+                playlistIndex = i;
+                return;
+            }
+        }
+        if (playlistIndex >= playlist.size()) playlistIndex = playlist.size() - 1;
+    }
+
+    /** Removes the item at position i (0 = front) from the Up Next queue. */
+    public void removeFromQueue(int i) {
+        int n = upNext.size();
+        for (int k = 0; k < n; k++) {
+            Song x = upNext.dequeue();
+            if (k != i) upNext.enqueue(x);
+        }
+    }
+
     public void clearQueue() {
         upNext.clear();
     }
