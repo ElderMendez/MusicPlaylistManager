@@ -74,7 +74,7 @@ Requires **Spotify Premium** (Spotify's rule for apps that control playback).
 5. **Open the Spotify app** on your computer or phone. That's where the sound comes from.
 
 Now, when you play a playlist or press Next or Previous, songs that are linked to Spotify (green dot in the window, `*` in the console) play in your Spotify app.
-In the window version, songs move on automatically when they finish.
+In the window version, songs move on automatically when they finish. The window checks with Spotify every 3 seconds, so the progress bar stays accurate, and pausing or seeking in the Spotify app stays in sync. If you pick a different song in the Spotify app, the window steps aside until you press Play in it again.
 Use the Spotify menu to:
 - **Import one of my Spotify playlists:** copies the songs into your library and makes a matching playlist. Spotify only shares songs from playlists you created yourself.
 - **Search Spotify and add songs**

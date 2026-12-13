@@ -54,6 +54,21 @@ public class SpotifyClient {
         }
     }
 
+    /** What Spotify says is playing right now. */
+    public static class PlaybackState {
+        public final boolean active;      // false = nothing is playing on any device
+        public final boolean isPlaying;   // false = paused
+        public final long progressMs;
+        public final String uri;          // track Spotify has loaded, or null
+
+        public PlaybackState(boolean active, boolean isPlaying, long progressMs, String uri) {
+            this.active = active;
+            this.isPlaying = isPlaying;
+            this.progressMs = progressMs;
+            this.uri = uri;
+        }
+    }
+
     private final SpotifyAuth auth;
     private final String apiBase;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -166,6 +181,14 @@ public class SpotifyClient {
         Device d = pickDevice();
         send("PUT", "/me/player/play?device_id=" + SpotifyAuth.enc(d.id), body);
         return d.name;
+    }
+
+    /** Asks Spotify what's playing (used to follow along so songs advance at the right moment). */
+    public PlaybackState playbackState() throws SpotifyException {
+        Object res = send("GET", "/me/player", null);
+        if (res == null) return new PlaybackState(false, false, 0, null); // 204 = no active playback
+        return new PlaybackState(true, Json.bool(res, "is_playing"), Json.num(res, "progress_ms", 0),
+                Json.str(Json.obj(res, "item"), "uri"));
     }
 
     public void pause() throws SpotifyException {

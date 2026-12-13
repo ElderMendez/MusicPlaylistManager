@@ -54,6 +54,12 @@ class SpotifyController {
     private boolean playbackOn;
     private volatile String user;
 
+    // Used to ignore a status check that was sent before our latest play/pause command,
+    // since Spotify needs a moment before its status shows the change.
+    private int commandSeq;
+    private volatile long lastCommandAt;
+    private final java.util.concurrent.atomic.AtomicBoolean polling = new java.util.concurrent.atomic.AtomicBoolean();
+
     SpotifyController(MusicApp app, SpotifyClient client) {
         this.app = app;
         this.client = client;
@@ -97,6 +103,8 @@ class SpotifyController {
     /** Called whenever the current song changes (s may be null when playback stops). */
     void play(Song s) {
         if (!isPlaybackOn()) return;
+        commandSeq++;
+        lastCommandAt = System.currentTimeMillis();
         playbackThread.submit(() -> {
             try {
                 if (s == null) {
@@ -110,17 +118,46 @@ class SpotifyController {
                 }
             } catch (SpotifyException e) {
                 status("Spotify: " + e.getMessage(), true);
+            } finally {
+                lastCommandAt = System.currentTimeMillis();
             }
         });
     }
 
     void setPaused(boolean paused) {
         if (!isPlaybackOn()) return;
+        commandSeq++;
+        lastCommandAt = System.currentTimeMillis();
         playbackThread.submit(() -> {
             try {
                 if (paused) client.pause(); else client.resume();
             } catch (SpotifyException e) {
                 status("Spotify: " + e.getMessage(), true);
+            } finally {
+                lastCommandAt = System.currentTimeMillis();
+            }
+        });
+    }
+
+    /**
+     * Checks what Spotify is playing (called every few seconds by the window).
+     * The answer goes to MusicApp.spotifySync, which keeps the progress bar honest
+     * and moves to the next song when Spotify's song really ends.
+     */
+    void poll() {
+        if (!isPlaybackOn() || !polling.compareAndSet(false, true)) return;
+        int seq = commandSeq;
+        playbackThread.submit(() -> {
+            try {
+                SpotifyClient.PlaybackState st = client.playbackState();
+                SwingUtilities.invokeLater(() -> {
+                    boolean stale = seq != commandSeq || System.currentTimeMillis() - lastCommandAt < 2500;
+                    if (!stale) app.spotifySync(st);
+                });
+            } catch (SpotifyException ignored) {
+                // a missed check is fine; the next one will try again
+            } finally {
+                polling.set(false);
             }
         });
     }

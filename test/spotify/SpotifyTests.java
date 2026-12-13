@@ -32,6 +32,7 @@ public class SpotifyTests {
     private final List<String> playCalls = new ArrayList<>();
     private boolean expireNextMe = false;
     private int refreshCount = 0;
+    private boolean playerIdle = false;
     private String base;
 
     /** Returns {passed, failed}. */
@@ -107,6 +108,14 @@ public class SpotifyTests {
             check("Elder's Laptop".equals(device), "Picks an open device when none is active");
             check(playCalls.size() == 2 && playCalls.get(1).contains("device_id=dev1")
                     && playCalls.get(1).contains("{\"uris\":[\"spotify:track:AAA\"]}"), "Retries play with device_id");
+
+            // ---- playback state (used by the window to follow Spotify) ----
+            SpotifyClient.PlaybackState st = client.playbackState();
+            check(st.active && st.isPlaying && st.progressMs == 61000 && "spotify:track:AAA".equals(st.uri),
+                    "Reads what Spotify is playing");
+            playerIdle = true;
+            SpotifyClient.PlaybackState idle = client.playbackState();
+            check(!idle.active && idle.uri == null, "Handles 'nothing playing' (204)");
 
             client.pause(); // fake server returns 403 "already paused": should not throw
             check(true, "Pause ignores 'already paused'");
@@ -234,6 +243,10 @@ public class SpotifyTests {
             } else {
                 reply(ex, 204, "");
             }
+        } else if (path.equals("/v1/me/player") && method.equals("GET")) {
+            if (playerIdle) reply(ex, 204, "");
+            else reply(ex, 200, "{\"is_playing\":true,\"progress_ms\":61000,\"item\":{\"uri\":\"spotify:track:AAA\","
+                    + "\"duration_ms\":215200},\"device\":{\"name\":\"Laptop\"}}");
         } else if (path.equals("/v1/me/player/devices")) {
             reply(ex, 200, "{\"devices\":[{\"id\":\"dev1\",\"name\":\"Elder's Laptop\",\"type\":\"Computer\",\"is_active\":false},"
                     + "{\"id\":\"dev2\",\"name\":\"Locked TV\",\"type\":\"TV\",\"is_active\":false,\"is_restricted\":true}]}");
