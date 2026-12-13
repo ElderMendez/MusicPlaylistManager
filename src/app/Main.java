@@ -4,12 +4,17 @@ import ds.DoublyLinkedList;
 import ds.LinkedStack;
 import model.Playlist;
 import model.Song;
+import spotify.SpotifyAuth;
+import spotify.SpotifyClient;
+import spotify.SpotifyException;
+import spotify.SpotifyTrack;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -25,8 +30,16 @@ public class Main {
     private final Random rng = new Random();
     private boolean unsavedChanges = false;
 
+    // Spotify is optional: everything works without it
+    private final SpotifyClient spotify;
+    private boolean spotifyPlayback;  // send Play/Next/Previous to Spotify?
+    private boolean spotifyPaused;
+    private String spotifyUser;       // display name, once known
+
     public Main(Path dataDir) {
         this.storage = new Storage(dataDir);
+        this.spotify = new SpotifyClient(new SpotifyAuth(dataDir));
+        this.spotifyPlayback = spotify.getAuth().isLoggedIn();
     }
 
     public static void main(String[] args) {
@@ -56,6 +69,7 @@ public class Main {
             System.out.println(" 3) Player");
             System.out.println(" 4) Stats");
             System.out.println(" 5) Save");
+            System.out.println(" 6) Spotify  " + spotifyStatusShort());
             System.out.println(" 0) Save and exit");
             String choice = prompt("Choose");
             if (choice == null) { saveAndExit(); return; }
@@ -65,6 +79,7 @@ public class Main {
                 case "3": playerMenu(); break;
                 case "4": stats(); break;
                 case "5": save(); break;
+                case "6": spotifyMenu(); break;
                 case "0": saveAndExit(); return;
                 default: System.out.println("Please pick one of the numbers shown.");
             }
@@ -113,7 +128,7 @@ public class Main {
                 case "6": deleteSong(); break;
                 case "7": {
                     Song s = askSong("Song id to play");
-                    if (s != null) System.out.println("Now playing: " + player.playSong(s));
+                    if (s != null) announce(player.playSong(s));
                     break;
                 }
                 case "8": {
@@ -313,7 +328,7 @@ public class Main {
                     if (p.size() == 0) { System.out.println("Playlist is empty."); break; }
                     Integer start = askPosition("Start at position (Enter for 1)", p.size(), 0);
                     if (start == null) break;
-                    System.out.println("Now playing: " + player.play(p, start));
+                    announce(player.play(p, start));
                     break;
                 }
                 default: System.out.println("Please pick one of the numbers shown.");
@@ -375,13 +390,12 @@ public class Main {
             if (c == null || c.equals("0")) return;
             switch (c) {
                 case "1": {
-                    Song s = player.next();
-                    System.out.println(s == null ? "End of the line - nothing left to play." : "Now playing: " + s);
+                    announce(player.next());
                     break;
                 }
                 case "2": {
-                    Song s = player.previous();
-                    System.out.println(s == null ? "No earlier songs." : "Now playing: " + s);
+                    if (player.getHistory().isEmpty()) System.out.println("No earlier songs.");
+                    else announce(player.previous());
                     break;
                 }
                 case "3": {
@@ -427,6 +441,274 @@ public class Main {
         }
     }
 
+    // ============================== Spotify ==============================
+
+    private boolean spotifyActive() {
+        return spotifyPlayback && spotify.getAuth().isLoggedIn();
+    }
+
+    private String spotifyStatusShort() {
+        if (!spotify.getAuth().isLoggedIn()) return "(not connected)";
+        return spotifyPlayback ? "(connected, playback on)" : "(connected, playback off)";
+    }
+
+    /** Prints the new song and, if Spotify playback is on, plays it there too. */
+    private void announce(Song s) {
+        if (s == null) {
+            System.out.println("End of the line - nothing left to play.");
+            if (spotifyActive()) {
+                try {
+                    spotify.pause();
+                } catch (SpotifyException e) {
+                    System.out.println("  Spotify: " + e.getMessage());
+                }
+            }
+            return;
+        }
+        System.out.println("Now playing: " + s);
+        if (!spotifyActive()) return;
+        if (!s.isOnSpotify()) {
+            System.out.println("  (this song isn't linked to Spotify, so it's silent - see Spotify > Link a library song)");
+            try {
+                spotify.pause(); // don't keep playing the previous track
+            } catch (SpotifyException ignored) {
+                // not important
+            }
+            return;
+        }
+        try {
+            String device = spotify.play(s.getSpotifyUri());
+            spotifyPaused = false;
+            System.out.println("  [Spotify] playing" + (device != null ? " on " + device : ""));
+        } catch (SpotifyException e) {
+            System.out.println("  Spotify: " + e.getMessage());
+        }
+    }
+
+    private void spotifyMenu() {
+        while (true) {
+            System.out.println();
+            System.out.println("------------ SPOTIFY ------------");
+            if (!spotify.getAuth().isLoggedIn()) {
+                System.out.println("  Not connected. Choose 1 to connect your Spotify Premium account.");
+            } else {
+                System.out.println("  Connected" + (spotifyUser != null ? " as " + spotifyUser : "")
+                        + ".  Playback through Spotify: " + (spotifyPlayback ? "ON" : "OFF"));
+                System.out.println("  Songs linked to Spotify: " + lib.spotifySongCount());
+            }
+            System.out.println(" 1) Connect Spotify account");
+            System.out.println(" 2) Import one of my Spotify playlists");
+            System.out.println(" 3) Search Spotify and add songs");
+            System.out.println(" 4) Link a library song to Spotify");
+            System.out.println(" 5) Pause / resume Spotify");
+            System.out.println(" 6) Show my Spotify devices");
+            System.out.println(" 7) Turn Spotify playback on/off");
+            System.out.println(" 8) Disconnect");
+            System.out.println(" 0) Back");
+            String c = prompt("Choose");
+            if (c == null || c.equals("0")) return;
+            if (!c.equals("1") && !c.equals("0") && c.matches("[2-8]") && !spotify.getAuth().isLoggedIn()) {
+                System.out.println("Connect your Spotify account first (option 1).");
+                continue;
+            }
+            try {
+                switch (c) {
+                    case "1": spotifyConnect(); break;
+                    case "2": spotifyImportPlaylist(); break;
+                    case "3": spotifySearchAndAdd(); break;
+                    case "4": spotifyLinkSong(); break;
+                    case "5":
+                        if (spotifyPaused) {
+                            spotify.resume();
+                            spotifyPaused = false;
+                            System.out.println("Resumed.");
+                        } else {
+                            spotify.pause();
+                            spotifyPaused = true;
+                            System.out.println("Paused.");
+                        }
+                        break;
+                    case "6": {
+                        List<SpotifyClient.Device> ds = spotify.devices();
+                        if (ds.isEmpty()) {
+                            System.out.println("No devices found. Open the Spotify app on your computer or phone first.");
+                        } else {
+                            for (SpotifyClient.Device d : ds) System.out.println("  - " + d);
+                        }
+                        break;
+                    }
+                    case "7":
+                        spotifyPlayback = !spotifyPlayback;
+                        System.out.println("Playback through Spotify is now " + (spotifyPlayback ? "ON" : "OFF") + ".");
+                        break;
+                    case "8":
+                        spotify.getAuth().logout();
+                        spotifyPlayback = false;
+                        spotifyUser = null;
+                        System.out.println("Disconnected. (Your songs and their Spotify links are kept.)");
+                        break;
+                    default: System.out.println("Please pick one of the numbers shown.");
+                }
+            } catch (SpotifyException e) {
+                System.out.println("Spotify: " + e.getMessage());
+            }
+        }
+    }
+
+    private void spotifyConnect() throws SpotifyException {
+        SpotifyAuth auth = spotify.getAuth();
+        if (!auth.hasClientId()) {
+            System.out.println();
+            System.out.println("One-time setup (about 2 minutes):");
+            System.out.println("  1. Go to https://developer.spotify.com/dashboard and log in.");
+            System.out.println("  2. Click 'Create app'. Any name and description is fine.");
+            System.out.println("  3. Add this exact Redirect URI:  " + auth.redirectUri());
+            System.out.println("  4. Under 'Which API/SDKs are you planning to use?' check 'Web API', then Save.");
+            System.out.println("  5. Open the app's Settings and copy its Client ID.");
+            while (true) {
+                String id = prompt("Paste your Client ID (or Enter to cancel)");
+                if (id == null || id.isBlank()) return;
+                try {
+                    auth.setClientId(id);
+                    break;
+                } catch (IllegalArgumentException e) {
+                    System.out.println(e.getMessage());
+                } catch (java.io.IOException e) {
+                    System.out.println("Couldn't save the Client ID: " + e.getMessage());
+                    return;
+                }
+            }
+        }
+        System.out.println("Opening Spotify's login page in your browser...");
+        auth.login(url -> {
+            System.out.println("If it doesn't open, copy this link into your browser:");
+            System.out.println(url);
+            openBrowser(url);
+            System.out.println("Waiting for you to log in and click Agree (up to 3 minutes)...");
+        }, 180);
+        spotifyUser = spotify.whoAmI();
+        spotifyPlayback = true;
+        System.out.println("Connected as " + spotifyUser + "! Spotify playback is ON.");
+        System.out.println("Tip: keep the Spotify app open on your computer or phone so there's a device to play on.");
+    }
+
+    private void spotifyImportPlaylist() throws SpotifyException {
+        System.out.println("Loading your Spotify playlists...");
+        List<SpotifyClient.SpotifyPlaylist> pls = spotify.myPlaylists();
+        if (pls.isEmpty()) {
+            System.out.println("You don't have any Spotify playlists.");
+            return;
+        }
+        int i = 1;
+        for (SpotifyClient.SpotifyPlaylist p : pls) {
+            System.out.println("  " + (i++) + ". " + p.name
+                    + (p.trackCount >= 0 ? " (" + p.trackCount + " items)" : "")
+                    + (p.ownedByMe ? "" : "  [made by someone else - can't import]"));
+        }
+        Integer pick = askPosition("Playlist to import", pls.size());
+        if (pick == null) return;
+        SpotifyClient.SpotifyPlaylist chosen = pls.get(pick);
+        if (!chosen.ownedByMe) {
+            System.out.println("Spotify only shares the songs in playlists you made yourself. "
+                    + "Tip: in Spotify, copy those songs into a playlist of your own, then import that.");
+            return;
+        }
+        List<SpotifyTrack> tracks = spotify.playlistTracks(chosen.id);
+        if (tracks.isEmpty()) {
+            System.out.println("That playlist has no songs that can be imported.");
+            return;
+        }
+        Playlist target = lib.getPlaylist(chosen.name);
+        if (target != null) {
+            String yes = prompt("You already have a playlist called \"" + target.getName() + "\". Add these songs to it? (y/n)");
+            if (yes == null || !yes.equalsIgnoreCase("y")) {
+                System.out.println("Cancelled. (You can rename your playlist and try again.)");
+                return;
+            }
+        } else {
+            target = lib.createPlaylist(chosen.name);
+        }
+        int before = lib.songCount();
+        for (SpotifyTrack t : tracks) {
+            Song s = lib.addOrGetSpotifyTrack(t.uri, t.name, t.artist, t.album, t.durationSeconds);
+            target.add(s);
+        }
+        unsavedChanges = true;
+        System.out.println("Imported " + tracks.size() + " songs into \"" + target.getName() + "\" ("
+                + (lib.songCount() - before) + " new to your library).");
+    }
+
+    private void spotifySearchAndAdd() throws SpotifyException {
+        String q = prompt("Search Spotify for");
+        if (q == null || q.isBlank()) return;
+        List<SpotifyTrack> results = spotify.searchTracks(q, 10);
+        if (results.isEmpty()) {
+            System.out.println("No results.");
+            return;
+        }
+        for (int i = 0; i < results.size(); i++) {
+            SpotifyTrack t = results.get(i);
+            System.out.println("  " + (i + 1) + ". " + t + (lib.getSongBySpotifyUri(t.uri) != null ? "  (in library)" : ""));
+        }
+        String pick = prompt("Numbers to add, separated by spaces (or Enter to cancel)");
+        if (pick == null || pick.isBlank()) return;
+        DoublyLinkedList<Song> added = new DoublyLinkedList<>();
+        for (String part : pick.trim().split("[\\s,]+")) {
+            try {
+                int n = Integer.parseInt(part);
+                if (n < 1 || n > results.size()) throw new NumberFormatException();
+                SpotifyTrack t = results.get(n - 1);
+                Song s = lib.addOrGetSpotifyTrack(t.uri, t.name, t.artist, t.album, t.durationSeconds);
+                added.addLast(s);
+                System.out.println("  added " + s);
+            } catch (NumberFormatException e) {
+                System.out.println("  skipped \"" + part + "\" (not a number from the list)");
+            }
+        }
+        if (added.isEmpty()) return;
+        unsavedChanges = true;
+        String pl = prompt("Also add to a playlist? Type its name (or Enter to skip)");
+        if (pl == null || pl.isBlank()) return;
+        Playlist p = lib.getPlaylist(pl);
+        if (p == null) {
+            p = lib.createPlaylist(pl);
+            System.out.println("Created playlist \"" + p.getName() + "\".");
+        }
+        for (Song s : added) p.add(s);
+        System.out.println("Added " + added.size() + " song(s) to \"" + p.getName() + "\".");
+    }
+
+    private void spotifyLinkSong() throws SpotifyException {
+        Song s = askSong("Library song id to link");
+        if (s == null) return;
+        List<SpotifyTrack> results = spotify.searchTracks(s.getTitle() + " " + s.getArtist(), 5);
+        if (results.isEmpty()) {
+            System.out.println("Spotify didn't find a match for \"" + s.getTitle() + "\".");
+            return;
+        }
+        for (int i = 0; i < results.size(); i++) System.out.println("  " + (i + 1) + ". " + results.get(i));
+        Integer pick = askPosition("Which one is it (Enter to cancel)", results.size());
+        if (pick == null) return;
+        try {
+            lib.linkToSpotify(s, results.get(pick).uri);
+            unsavedChanges = true;
+            System.out.println("Linked! \"" + s.getTitle() + "\" will now play through Spotify.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    private static void openBrowser(String url) {
+        try {
+            if (java.awt.Desktop.isDesktopSupported()
+                    && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.BROWSE)) {
+                java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
+            }
+        } catch (Throwable ignored) {
+            // No desktop (or it failed) - the link was printed so the user can open it by hand
+        }
+    }
+
     // ============================== stats / save ==============================
 
     private void stats() {
@@ -441,6 +723,7 @@ public class Main {
         System.out.println("Hash table buckets:      " + lib.hashCapacity());
         System.out.println("Title BST height:        " + lib.bstHeight()
                 + "  (perfectly balanced would be " + balancedHeight(lib.songCount()) + ")");
+        System.out.println("Linked to Spotify:       " + lib.spotifySongCount() + " songs");
         System.out.println("Up Next queue size:      " + player.getUpNext().size());
         System.out.println("History stack size:      " + player.getHistory().size());
     }
@@ -514,7 +797,7 @@ public class Main {
     private Integer askPosition(String label, int size, int defaultIndex) {
         String t = prompt(label + " [1-" + size + "]");
         if (t == null) return null;
-        if (t.isBlank() && defaultIndex >= 0) return defaultIndex;
+        if (t.isBlank()) return defaultIndex >= 0 ? defaultIndex : null; // Enter = default or cancel
         try {
             int n = Integer.parseInt(t);
             if (n < 1 || n > size) throw new NumberFormatException();
@@ -549,10 +832,14 @@ public class Main {
             return;
         }
         System.out.printf("  %-4s %-32s %-22s %-18s %5s%n", "ID", "TITLE", "ARTIST", "GENRE", "TIME");
+        boolean anySpotify = false;
         for (Song s : songs) {
-            System.out.printf("  %-4d %-32s %-22s %-18s %5s%n", s.getId(), cut(s.getTitle(), 32),
-                    cut(s.getArtist(), 22), cut(s.getGenre(), 18), Song.formatTime(s.getDurationSeconds()));
+            System.out.printf("  %-4d %-32s %-22s %-18s %5s%s%n", s.getId(), cut(s.getTitle(), 32),
+                    cut(s.getArtist(), 22), cut(s.getGenre(), 18), Song.formatTime(s.getDurationSeconds()),
+                    s.isOnSpotify() ? "  *" : "");
+            if (s.isOnSpotify()) anySpotify = true;
         }
+        if (anySpotify) System.out.println("  * = linked to Spotify");
     }
 
     private void printPlaylist(Playlist p) {
