@@ -1,0 +1,19 @@
+# Project Idea: Music Playlist Manager
+
+**Student:** Elder Mendez | **Course:** CSC 223 | **Language:** Java 17+
+
+My project is a **Music Playlist Manager**, a console program that works like a simplified version of the library and queue in Spotify or Apple Music. The user keeps a library of songs (title, artist, album, genre, and length). They can search it, browse it alphabetically, and see every song by an artist. They can also create named playlists, add and remove songs, move songs to a new position, shuffle, and reverse. A simulated player "plays" a playlist. It supports **Next** and **Previous** buttons and an **Up Next** queue, so a song can be played next without changing the playlist. Everything is saved to CSV files, so the library and playlists are still there the next time the program runs. There is no real audio. The focus is on how the data is organized and moved around.
+
+The project uses **five data structures from this course, all written from scratch** (no `java.util` collections for the core logic):
+
+| Data structure | Where it's used | Why it fits |
+|---|---|---|
+| **Doubly linked list** | Each playlist; the list of songs per artist | Playlists are constantly inserted into, removed from, and reordered, and the list can be walked forward or backward (used by "reverse"). |
+| **Queue** (linked) | The "Up Next" queue | Songs you queue should play in the order you queued them, which is FIFO. |
+| **Stack** (linked) ×2 | Play history and "forward" history | Previous and Next work like a browser's Back and Forward buttons: the most recent song comes back first (LIFO). |
+| **Hash table** (separate chaining, resizes at 0.75 load) | Song by ID, songs by artist, playlist by name | Gives O(1) average lookup instead of scanning every song. |
+| **Binary search tree** | Songs ordered by title | An in-order traversal gives the A–Z listing, and prefix search ("titles starting with *Don*") skips subtrees that can't match. |
+
+**Tools:** Java 17+ (JDK), VS Code or IntelliJ, Git and GitHub for version control, Claude (GenAI) to help design, write, test, and debug the code, and draw.io/SVG for the design diagram. The project also includes its own test program (`test/TestRunner.java`) that checks every data structure and feature.
+
+**Possible extensions if time allows:** undo/redo for playlist edits (another stack), "smart" playlists by genre, or a simple GUI with JavaFX.
