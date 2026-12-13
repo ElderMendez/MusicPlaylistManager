@@ -1,0 +1,153 @@
+package app;
+
+import ds.DoublyLinkedList;
+import ds.HashTable;
+import ds.SongBST;
+import model.Playlist;
+import model.Song;
+
+/**
+ * Holds every song plus all playlists, and keeps the indexes in sync:
+ *   - songsById     (HashTable)  : find a song by its id in O(1) average
+ *   - songsByArtist (HashTable -> DoublyLinkedList) : all songs by an artist
+ *   - songsByTitle  (BST)        : alphabetical listing + prefix search
+ *   - playlists     (HashTable)  : find a playlist by name (case-insensitive)
+ */
+public class MusicLibrary {
+
+    private final HashTable<Integer, Song> songsById = new HashTable<>();
+    private final HashTable<String, DoublyLinkedList<Song>> songsByArtist = new HashTable<>();
+    private final SongBST songsByTitle = new SongBST();
+    private final HashTable<String, Playlist> playlists = new HashTable<>();
+    private int nextId = 1;
+
+    // ===================== Songs =====================
+
+    /** Creates a new song with the next free id and adds it to every index. */
+    public Song addSong(String title, String artist, String album, String genre, int durationSeconds) {
+        Song s = new Song(nextId, title, artist, album, genre, durationSeconds);
+        addExistingSong(s);
+        return s;
+    }
+
+    /** Adds a song that already has an id (used when loading from a file). */
+    public void addExistingSong(Song s) {
+        if (songsById.containsKey(s.getId())) {
+            throw new IllegalArgumentException("Duplicate song id " + s.getId());
+        }
+        songsById.put(s.getId(), s);
+        String artistKey = s.getArtist().toLowerCase();
+        DoublyLinkedList<Song> list = songsByArtist.get(artistKey);
+        if (list == null) {
+            list = new DoublyLinkedList<>();
+            songsByArtist.put(artistKey, list);
+        }
+        list.addLast(s);
+        songsByTitle.insert(s);
+        if (s.getId() >= nextId) nextId = s.getId() + 1;
+    }
+
+    /** Removes a song from the library, every index, and every playlist. */
+    public Song removeSong(int id) {
+        Song s = songsById.remove(id);
+        if (s == null) return null;
+        String artistKey = s.getArtist().toLowerCase();
+        DoublyLinkedList<Song> list = songsByArtist.get(artistKey);
+        if (list != null) {
+            list.remove(s);
+            if (list.isEmpty()) songsByArtist.remove(artistKey);
+        }
+        songsByTitle.remove(s);
+        for (Playlist p : playlists.values()) {
+            p.removeSong(s);
+        }
+        return s;
+    }
+
+    public Song getSong(int id) {
+        return songsById.get(id);
+    }
+
+    public DoublyLinkedList<Song> getSongsByArtist(String artist) {
+        DoublyLinkedList<Song> list = songsByArtist.get(artist.trim().toLowerCase());
+        return list == null ? new DoublyLinkedList<>() : list;
+    }
+
+    public DoublyLinkedList<Song> searchTitle(String prefix) {
+        return songsByTitle.startsWith(prefix.trim());
+    }
+
+    public DoublyLinkedList<Song> allSongsSorted() {
+        return songsByTitle.inOrder();
+    }
+
+    /** Artist names (original capitalization), unsorted. */
+    public DoublyLinkedList<String> artists() {
+        DoublyLinkedList<String> out = new DoublyLinkedList<>();
+        for (DoublyLinkedList<Song> list : songsByArtist.values()) {
+            if (!list.isEmpty()) out.addLast(list.get(0).getArtist());
+        }
+        return out;
+    }
+
+    public int songCount() {
+        return songsById.size();
+    }
+
+    public int bstHeight() {
+        return songsByTitle.height();
+    }
+
+    public int hashCapacity() {
+        return songsById.capacity();
+    }
+
+    // ===================== Playlists =====================
+
+    public Playlist createPlaylist(String name) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Playlist name is required");
+        String key = name.trim().toLowerCase();
+        if (playlists.containsKey(key)) throw new IllegalArgumentException("A playlist named \"" + name.trim() + "\" already exists");
+        Playlist p = new Playlist(name);
+        playlists.put(key, p);
+        return p;
+    }
+
+    public Playlist getPlaylist(String name) {
+        return playlists.get(name.trim().toLowerCase());
+    }
+
+    public boolean deletePlaylist(String name) {
+        return playlists.remove(name.trim().toLowerCase()) != null;
+    }
+
+    public void renamePlaylist(String oldName, String newName) {
+        Playlist p = getPlaylist(oldName);
+        if (p == null) throw new IllegalArgumentException("No playlist named \"" + oldName + "\"");
+        String newKey = newName.trim().toLowerCase();
+        if (!newKey.equals(oldName.trim().toLowerCase()) && playlists.containsKey(newKey)) {
+            throw new IllegalArgumentException("A playlist named \"" + newName.trim() + "\" already exists");
+        }
+        playlists.remove(oldName.trim().toLowerCase());
+        p.setName(newName);
+        playlists.put(newKey, p);
+    }
+
+    /** All playlists, sorted by name (simple insertion into a linked list). */
+    public DoublyLinkedList<Playlist> allPlaylists() {
+        DoublyLinkedList<Playlist> sorted = new DoublyLinkedList<>();
+        for (Playlist p : playlists.values()) {
+            int i = 0;
+            for (Playlist q : sorted) {
+                if (p.getName().compareToIgnoreCase(q.getName()) < 0) break;
+                i++;
+            }
+            sorted.insertAt(i, p);
+        }
+        return sorted;
+    }
+
+    public int playlistCount() {
+        return playlists.size();
+    }
+}
